@@ -1,7 +1,8 @@
 """What culling robots do today: a human flies a lawnmower pattern."""
 import numpy as np
+import params as P
 from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
-                    VIS_RADIUS, SURFACE_MIN)
+                    VIS_RADIUS)
 
 
 def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
@@ -29,10 +30,11 @@ def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
                 return {"caught": caught, "natives": natives, "held": 0,
                         "trips": trips, "minutes": round(t, 1), "path": path}
             if hold >= capacity:
-                t += SURFACE_MIN; hold = 0; trips += 1
-                if t >= battery:
+                if t + P.SURFACE_MIN >= battery:
                     return {"caught": caught, "natives": natives, "held": 0,
-                            "trips": trips, "minutes": round(t, 1), "path": path}
+                            "trips": trips, "minutes": round(battery, 1),
+                            "path": path}
+                t += P.SURFACE_MIN; hold = 0; trips += 1
             t += MOVE_MIN_PER_CELL + SCAN_MIN
             pos = (r, c)
             path.append(pos)

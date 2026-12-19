@@ -43,7 +43,7 @@ sb = st.sidebar
 
 go = sb.button("Run six dives", type="primary", use_container_width=True)
 
-seed = sb.number_input("Reef", 0, 9999, 36, help="Which reef to simulate. "
+seed = sb.number_input("Reef", 0, 9999, 9, help="Which reef to simulate. "
                        "Each number is a different layout of habitat and fish.")
 dives = sb.slider("Dives", 1, 10, 6)
 speed = sb.select_slider("Playback", ["slow", "normal", "fast"], "normal")

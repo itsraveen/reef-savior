@@ -17,6 +17,14 @@ CAPACITY = 10
 BATTERY_MIN = 40.0
 # ASSUMPTION. No published endurance figure for the Guardian.
 
+REVIEW_MIN = 0.5
+# ASSUMPTION. When the robot is not confident enough to act it pauses and
+# asks the surface. The Guardian is a tethered ROV with live video, so a
+# person can answer in seconds. We charge 30 seconds per referral: the robot
+# waits, a human looks at the frame and says yes or no, and the robot acts on
+# that answer. This is the whole point of the design. The robot does not have
+# to be right about everything, it has to know when to ask.
+
 SURFACE_MIN = 6.0
 # ASSUMPTION. Time to ascend, hand over the catch and descend again once the
 # 10-fish hold is full. Filling up does NOT end the dive: the robot empties

@@ -28,7 +28,7 @@ correct. What the human cannot do is be absent.
 """
 import numpy as np
 from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
-                    VIS_RADIUS, SURFACE_MIN)
+                    VIS_RADIUS)
 from reef import HABITATS
 import params as P
 
@@ -97,11 +97,12 @@ def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
             if t >= battery:
                 break
             if hold >= capacity:            # full: surface, empty, descend
-                t += SURFACE_MIN
+                if t + P.SURFACE_MIN >= battery:
+                    t = battery
+                    break
+                t += P.SURFACE_MIN
                 hold = 0
                 trips += 1
-                if t >= battery:
-                    break
             r = round(pos[0] + (best[0] - pos[0]) * i / steps)
             c = round(pos[1] + (best[1] - pos[1]) * i / steps)
             t += MOVE_MIN_PER_CELL + SCAN_MIN

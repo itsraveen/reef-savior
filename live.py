@@ -6,7 +6,7 @@ so the numbers in run_compare.py and threeway.py are unaffected.
 """
 import numpy as np
 from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
-                    VIS_RADIUS, SURFACE_MIN)
+                    VIS_RADIUS)
 import planner as PL
 import pilot as PI
 from planner import ID_THRESHOLD
@@ -88,12 +88,15 @@ class Runner:
 
     def _maybe_surface(self, t):
         """Full hold: ascend, hand over the catch, descend. Costs time but
-        does not end the dive; only the battery does that."""
+        does not end the dive; only the battery does. If the round trip will
+        not fit in the battery, the dive is simply over."""
         if self._hold < CAPACITY:
             return t, False
+        if t + P.SURFACE_MIN >= BATTERY_MIN:
+            return BATTERY_MIN, True
         self._hold = 0
         self.trips += 1
-        return t + SURFACE_MIN, True
+        return t + P.SURFACE_MIN, True
 
 
 def sweep_dive(R, seed):

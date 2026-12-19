@@ -5,8 +5,9 @@ divided by the time that route takes, under battery and capacity limits.
 Pure decision theory -- this runs with the API switched off.
 """
 import numpy as np
+import params as P
 from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
-                    VIS_RADIUS, SIGHT_DECAY, SURFACE_MIN)
+                    VIS_RADIUS, SIGHT_DECAY)
 
 N_CANDIDATES = 60       # destinations considered each time it replans
 ID_THRESHOLD = 0.80     # below this the robot does not act, it asks a human
@@ -80,8 +81,11 @@ def choose_target(gain, pos, rng, n_candidates=N_CANDIDATES):
     return best
 
 
+HUMAN_ID_ACCURACY = 0.98   # the person the robot refers to; see pilot.py
+
+
 def run_dive(reef, belief, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
-             seed=0, identify=None):
+             seed=0, identify=None, review=True):
     """identify: optional callable(kind) -> (label, confidence). When given,
     the robot checks what it is looking at before culling, and holds anything
     it is not confident about for a human. When None there is no check, which
@@ -107,11 +111,12 @@ def run_dive(reef, belief, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
             if t >= battery:
                 break
             if hold >= capacity:            # full: surface, empty, go back down
-                t += SURFACE_MIN
+                if t + P.SURFACE_MIN >= battery:
+                    t = battery           # no battery left for the round trip
+                    break
+                t += P.SURFACE_MIN
                 hold = 0
                 trips += 1
-                if t >= battery:
-                    break
             t += MOVE_MIN_PER_CELL + SCAN_MIN
             pos = cell
             path.append(pos)
@@ -122,8 +127,16 @@ def run_dive(reef, belief, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
                     label, conf = verdict
                     if conf < ID_THRESHOLD:
                         held += 1
-                        log.append((round(t, 1), c, "held"))
-                        continue          # leave it, flag for a human
+                        log.append((round(t, 1), c, "referred"))
+                        if not review:
+                            continue      # no one to ask: leave it
+                        # pause and ask the surface; a person answers in
+                        # seconds over the tether
+                        t += P.REVIEW_MIN
+                        if rng.random() < HUMAN_ID_ACCURACY:
+                            label = "target" if kind == "target" else "other"
+                        else:
+                            label = "other" if kind == "target" else "target"
                     if label == "target":
                         if kind == "target":
                             caught += 1; reef.remove(c)
