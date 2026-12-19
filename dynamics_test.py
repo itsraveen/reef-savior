@@ -13,7 +13,7 @@ REEFS, DIVES, DENSITY, RECALL = 15, 6, 10.0, 240
 START = (2, 2)
 
 
-def campaign(which, drift, recruit, seed):
+def run_dives(which, drift, recruit, seed):
     r = Reef(density_per_ha=DENSITY, seed=seed)
     b = Belief(r, expected_fish=r.n_fish_initial)
     ii = identify.make_identifier(seed=seed, threshold=0.80)
@@ -49,7 +49,7 @@ for label, drift, recruit in SCENARIOS:
     for which in ("sweep", "operator", "ours"):
         tot = rem = 0
         for s in range(REEFS):
-            t, n, left = campaign(which, drift, recruit, s)
+            t, n, left = run_dives(which, drift, recruit, s)
             tot += t; rem += left
         out[which] = (tot / REEFS, rem / REEFS)
     sw, op, ou = out["sweep"][0], out["operator"][0], out["ours"][0]

@@ -1,4 +1,4 @@
-"""What a culling campaign is worth, in money.
+"""What a run of dives is worth, in money.
 
 Two separate questions, and they have different answers:
 
@@ -53,9 +53,9 @@ ROBOTS_PER_OPERATOR_PILOTED = 1
 # so one operator is occupied by one robot for the whole dive.
 
 
-def campaign_cost(dives, robots_per_operator=1,
+def run_cost(dives, robots_per_operator=1,
                   vessel=VESSEL_DAY_USD, operator=OPERATOR_DAY_USD):
-    """Cost of running one campaign, per robot."""
+    """Cost of one run of dives, per robot."""
     days = max(1.0, dives / DIVES_PER_DAY)
     return days * (vessel + operator / max(robots_per_operator, 1))
 
@@ -65,7 +65,7 @@ def revenue(fish, price_per_lb=PRICE_PER_LB_TO_DIVER, lb=LB_PER_FISH):
 
 
 def summary(fish_removed, dives, robots_per_operator=1, **kw):
-    cost = campaign_cost(dives, robots_per_operator, **kw)
+    cost = run_cost(dives, robots_per_operator, **kw)
     rev = revenue(fish_removed)
     return {
         "cost": cost,

@@ -40,7 +40,7 @@ st.markdown('<div class="sub">Autonomous search planning for invasive '
 # ------------------------------------------------------------------ sidebar
 sb = st.sidebar
 
-go = sb.button("Run the campaign", type="primary", use_container_width=True)
+go = sb.button("Run six dives", type="primary", use_container_width=True)
 
 seed = sb.number_input("Reef", 0, 9999, 36, help="Which reef to simulate. "
                        "Each number is a different layout of habitat and fish.")
@@ -279,7 +279,7 @@ if not go:
     scoreboard([0, 0, 0], False, runners)
     name = PRIORS["species"] if PRIORS else "target"
     status.info(f"{r.n_fish_initial} {name} on a {r.area_ha:.0f} hectare reef. "
-                f"Press **Run the campaign** to start.")
+                f"Press **Run six dives** to start.")
     st.stop()
 
 # --------------------------------------------------------------------- race
@@ -379,7 +379,7 @@ status.success(msg)
 
 # ------------------------------------------------------------- economics
 econ = demo.container()
-econ.markdown("#### What the campaign cost, and what it was worth")
+econ.markdown("#### What the run cost, and what it was worth")
 rows = []
 for i, nm in enumerate(NAMES):
     rpo = robots_per_op if i == 2 else 1
@@ -387,7 +387,7 @@ for i, nm in enumerate(NAMES):
     rows.append({
         "": nm,
         "lionfish removed": totals[i],
-        "cost of the campaign": f"${s['cost']:,.0f}",
+        "cost of the run": f"${s['cost']:,.0f}",
         "cost per lionfish": f"${s['cost_per_fish']:,.2f}",
         "fish sold at market": f"${s['revenue']:,.0f}",
         "share of cost covered": f"{s['revenue_covers']:.0%}",
@@ -403,7 +403,7 @@ econ.markdown(
     f"{worst['cost per lionfish']} for the operator.** Same boat, same day "
     f"rate, roughly half the cost per fish, and no native fish killed.\n\n"
     f"Note the last column. **Selling the catch covers only "
-    f"{best['share of cost covered']} of what the campaign costs.** At $5.25 "
+    f"{best['share of cost covered']} of what the run costs.** At $5.25 "
     f"a pound to the diver, a lionfish is worth about five dollars and takes "
     f"an hour of boat time to find. This is why the market-based approach has "
     f"not solved the invasion, and why the customer here is a marine park, a "

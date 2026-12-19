@@ -1,6 +1,6 @@
 """The headline comparison.
 
-A culling campaign: repeated 40-minute dives on one reef, with both the
+A run of dives: repeated 40-minute dives on one reef, with both the
 target species and confusable native fish present. Our robot carries its
 belief map between dives and checks what it is looking at before culling.
 The others have no memory and no check.

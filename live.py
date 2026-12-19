@@ -17,7 +17,7 @@ STEP = MOVE_MIN_PER_CELL + SCAN_MIN
 
 
 class Runner:
-    """Common bookkeeping for one searcher across a campaign."""
+    """Common bookkeeping for one searcher across a run of dives."""
 
     def __init__(self, name, reef, identify=None):
         self.name = name

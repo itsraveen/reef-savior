@@ -10,8 +10,21 @@ What a person CANNOT do, and what separates them from our system:
   * reason about HOW GOOD a look was -- at 16% detection, "I swam past
     that ledge and saw nothing" is almost no evidence at all
 
-So this pilot has habitat intuition and short-term memory within a dive,
-but no belief map and no memory between dives.
+So this pilot has habitat intuition, short-term memory within a dive, and
+near-perfect species identification, but no belief map and no memory between
+dives.
+
+ON IDENTIFICATION: an operator watching a video feed is excellent at telling a
+lionfish from a grouper. Anderson et al. 2017 report that no non-target fish
+were caught as bycatch during any cull in their Belize study, and lionfish are
+considered suitable for citizen-science culling precisely because their
+morphology is unique among Atlantic reef fish, so misidentification is rare.
+We therefore give the operator 98% identification accuracy. The native fish
+caught in the trap literature were taken by traps, which are indiscriminate,
+not by people.
+
+This removes most of our advantage on the native-fish column, which is
+correct. What the human cannot do is be absent.
 """
 import numpy as np
 from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
@@ -24,7 +37,9 @@ import params as P
 PILOT_INTUITION = {h: P.OCCUPANCY[h] for h in HABITATS}
 
 SIGHT_HORIZON = 8       # cells of reef structure visible to steer by
-RECENT_MEMORY = 240     # cells they remember searching this dive
+RECENT_MEMORY = 240     # cells they remember, about one dive's worth
+ID_ACCURACY = 0.98      # source-backed assumption, see the note above
+RELOCATE_AFTER = 12     # poor moves before they drive to fresh reef
 
 
 def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
@@ -39,6 +54,8 @@ def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
     caught, natives, t = 0, 0, 0.0
     path = [pos]
     recent = list(prior_memory) if prior_memory else []
+    median_appeal = float(np.median(appeal))
+    poor_streak = 0
 
     while t < battery and caught + natives < capacity:
         # look around for the most promising structure they haven't just done
@@ -59,8 +76,20 @@ def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
                 if score > best_score:
                     best, best_score = (r, c), score
 
-        if best is None:                      # everything nearby searched
-            best = (int(rng.integers(0, n)), int(rng.integers(0, n)))
+        # A real operator does not grind over ground they have just covered.
+        # When the neighbourhood is picked clean they reposition the boat and
+        # drive to fresh structure.
+        if best is None or best_score < median_appeal * 0.6:
+            poor_streak += 1
+        else:
+            poor_streak = 0
+
+        if best is None or poor_streak >= RELOCATE_AFTER:
+            poor_streak = 0
+            cand = [(int(rng.integers(0, n)), int(rng.integers(0, n)))
+                    for _ in range(25)]
+            cand = [c for c in cand if c not in recent] or cand
+            best = max(cand, key=lambda c: appeal[c])
 
         steps = max(abs(best[0] - pos[0]), abs(best[1] - pos[1]))
         for i in range(1, steps + 1):
@@ -76,10 +105,16 @@ def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
                 recent.pop(0)
             for cell, kind, pd in reef.scan(pos, VIS_RADIUS):
                 if kind and caught + natives < capacity:
+                    # the operator looks at the feed before taking the shot
+                    correct = rng.random() < ID_ACCURACY
                     if kind == "target":
-                        caught += 1; reef.remove(cell)
+                        if correct:
+                            caught += 1; reef.remove(cell)
+                        # else: mistaken for a native, left alone
                     else:
-                        natives += 1; reef.remove_native(cell)
+                        if not correct:
+                            natives += 1; reef.remove_native(cell)
+                        # else: correctly identified and spared
 
     return {"caught": caught, "natives": natives, "held": 0,
             "minutes": round(t, 1), "path": path}

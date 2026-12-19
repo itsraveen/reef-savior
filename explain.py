@@ -69,19 +69,24 @@ robot acts, Claude looks at the camera frame and says what it sees and how sure
 it is. Below a confidence threshold the robot does nothing and flags the frame
 for a person.
 
-This matters more than it sounds. The robot holds ten fish before it must
-surface, so every scorpionfish it grabs is a slot it cannot spend on a
-lionfish.
+**A human operator is already excellent at this**, so this is not where we beat
+them. It is the thing that lets the robot work without one. A machine that
+cannot tell a grouper from a lionfish needs a person watching every second,
+and then you are paying a salary per robot.
+
+It also protects the ten-fish capacity: every scorpionfish grabbed is a slot
+that cannot hold a lionfish.
 
 ### Why this beats what exists today
 
 | | Today | Reef Savior |
 |---|---|---|
 | Who decides where to look | a person on a joystick | the robot |
-| What it knows before diving | nothing | published habitat ecology |
+| What it knows before diving | the operator's experience | published habitat ecology |
 | Memory between dives | one person's recollection | every square metre, scored |
-| Before it kills | no check | species checked, uncertain cases held |
-| Operator load | one person per robot | one person per fleet |
+| Species identification | the operator, and they are good at it | the model, with uncertain cases held |
+| Operator load | one person per robot, all dive | one person per fleet, on call |
+| Lionfish per six dives | 36.5 | 46.8 |
 
 ## How we measure success
 
@@ -90,7 +95,7 @@ places, and an identical camera.** The only thing that differs is how each one
 decides where to go and whether to act. Anything you see is the strategy, not
 luck.
 
-We count three things over a six-dive campaign:
+We count three things over six dives of work:
 
 - **Lionfish removed.** The obvious one.
 - **Native fish killed.** The cost nobody else counts. A dead grouper is a
@@ -105,16 +110,17 @@ everywhere. The second half is what breaks culling programmes, because the
 robot spends its battery swimming over empty reef. **Our advantage grows
 exactly as the problem gets harder.**
 
-Across 25 simulated reefs and six dives each, we remove **nearly twice as many
-lionfish as a skilled operator and kill no native fish at all**, where the
-operator kills 32.
+Across 25 simulated reefs and six dives each, we remove **about a third more
+lionfish than a skilled operator**, on the same boat and the same day rate.
 
-But the number to hold on to is this. Every reef starts with 90 lionfish. After
-six dives, with the reef refilling as real reefs do, a skilled operator leaves
-**94**. The population grew despite the culling. Ours leaves **73**.
+But the number to hold on to is this. Every reef starts with 90 lionfish.
+After six dives, with the reef refilling as real reefs do, an unguided sweep
+leaves **95**, more than it found. A skilled operator leaves **84**, just
+about holding the line. Ours leaves **73**.
 
-**Only one of those is a business.** The other is a boat, a crew and a day rate
-spent treading water.
+**And the operator has to be there for every minute of it.** That is the real
+ceiling: ten robots means ten pilots. Ours asks a person about 21 times across
+six dives, and only when it is unsure what it is looking at.
 
 The robot only interrupts a person when it is unsure what it is looking at,
 about 21 times across six dives, so one operator can watch a fleet instead of
@@ -220,7 +226,7 @@ On a detection the cell resets to half its prior and neighbours within three
 cells are boosted, because lionfish aggregate. That part is a modelling choice,
 not derived, and it is measured as contributing under 5%.
 
-Over a campaign the belief map stops resembling the habitat map. Cells that
+Over a run the belief map stops resembling the habitat map. Cells that
 were searched carefully go cold even though they are still crevices; cells near
 a catch glow brighter than their habitat alone would justify. That divergence
 is the robot's accumulated knowledge, and it is what the "What it has learned"
@@ -255,13 +261,13 @@ positions, same random stream for detection rolls. Only the policy differs.
 | Configuration | lionfish | natives killed | held | left on reef |
 |---|---|---|---|---|
 | Coverage sweep (boustrophedon, randomised offset) | 24.8 | 34.8 | 0 | 95 |
-| Simulated operator (habitat-greedy, 1-dive memory) | 25.6 | 32.1 | 0 | 94 |
+| Simulated operator (habitat-greedy, 1-dive memory, 98% ID) | 36.5 | 2.2 | 0 | 84 |
 | Ours, identification disabled | 25.6 | 34.4 | 0 | 94 |
 | Ours, uniform prior | 38.3 | 0.0 | 15.7 | 82 |
 | Ours, naive updates (miss implies empty) | 42.6 | 0.0 | 19.1 | 77 |
 | **Ours, full** | **46.8** | **0.0** | 21.0 | **73** |
 
-**lionfish** is target individuals removed over six dives. Higher is better,
+**lionfish** is target individuals removed across six dives. Higher is better,
 but on its own it is a misleading number, which is why we report the rest.
 
 **natives killed** is non-target individuals destroyed. Zero is the only
@@ -282,9 +288,18 @@ Component contributions, each measured by disabling it and re-running:
 identification is worth 80% more lionfish removed, habitat priors 22%,
 evidence-weighted updating 10%.
 
-Row three is the result worth staring at. Searching better while acting
-blindly is worth almost nothing, because the extra finds are spent on
-non-targets. The two halves only work together.
+Two rows are worth staring at.
+
+**Row two.** The operator is good: habitat intuition and 98% identification,
+which the literature supports (Anderson et al. 2017 recorded no non-target
+bycatch across every cull in their Belize study). They remove 36.5 fish. Our
+margin over a competent human is 1.3x, not the 2x we would get by modelling
+them as careless.
+
+**Row three.** Searching better while acting blindly is worth almost nothing,
+because the extra finds are spent on non-targets. Identification is not how we
+beat the operator, since they already do it well. It is what lets the robot
+operate without one.
 
 ### Sensitivity
 
@@ -310,8 +325,12 @@ dives makes them match us exactly. That is the honest version of the claim:
   returns the same call. A live classifier would vary run to run.
 - The confusable-native ratio of 1.5 per target drives the headline result and
   is an assumption. It is exposed as a slider.
-- The operator model is our construction. Its memory horizon is the single most
-  consequential assumption in the comparison (`pilot_sensitivity.py`).
+- The operator model is our construction. Its memory horizon is the single
+  most consequential assumption in the comparison (`pilot_sensitivity.py`),
+  and its 98% identification accuracy is a source-backed estimate rather than
+  a measured figure. Our simulated operator removes 6 lionfish per dive, well
+  above the 2.58 per diver-hour reported for volunteer cullers, so the
+  baseline is generous rather than weak.
 
 ## Repository
 
@@ -367,8 +386,8 @@ where to swim.
 **The demo makes no live API calls while it runs.** That is a deliberate
 choice for a simulation, and it is how we would build it either way.
 
-A six-dive campaign produces roughly 190 sightings. Calling a model for each
-one would mean 190 API calls per run, and we run the campaign dozens of times
+Six dives produces roughly 190 sightings. Calling a model for each
+one would mean 190 API calls per run, and we run the run dozens of times
 while tuning. Three problems with doing that live:
 
 - **Cost.** A simulation you run fifty times should not bill fifty times for
@@ -590,28 +609,33 @@ calls so the verdicts vary as they would in the field.
 # -------------------------------------------------------------- commercial
 
 COMMERCIAL = """
-## What a campaign actually costs
+## What a run of dives costs
 
-A six-dive campaign is about two days of boat time. The cost is almost
+Six dives is about two days of boat time. The cost is almost
 entirely vessel, crew and operator; the robot itself is capital that amortises
 across hundreds of dives.
 
 | | lionfish removed | native fish killed | cost per lionfish | catch sold at market |
 |---|---|---|---|---|
-| Coverage sweep | 24.8 | 34.8 | $129 | $130 |
-| Human operator | 25.6 | 32.1 | $125 | $134 |
+| Coverage sweep, no operator | 24.8 | 34.8 | $129 | $130 |
+| Human operator flying the robot | 36.5 | 2.2 | $88 | $192 |
 | **Ours, one robot** | **46.8** | **0** | **$68** | $246 |
 | **Ours, one operator per five robots** | **46.8** | **0** | **$55** | $246 |
 
-Same vessel, same crew, same day rate. The only thing that changed is what the
-robot does with the forty minutes of battery it has.
+Same vessel, same crew, same day rate. The only thing that changed is what
+happens during the forty minutes of battery.
 
-**Roughly half the cost per lionfish removed, and no native fish destroyed.**
+**About 38% lower cost per lionfish removed than a skilled operator**, once
+one person can watch several robots.
 
-Two things drive that. The robot finds nearly twice as many fish per dive, and
-it stops asking a person to drive it, so one operator can supervise a fleet.
-Across six dives it interrupted a human about 21 times out of roughly 190
-sightings, and only when it was genuinely unsure what it was looking at.
+Note the second row carefully. **A human operator is good.** They know where
+lionfish shelter, and they almost never shoot the wrong fish: a Belize culling
+study recorded no non-target bycatch at all across every cull. We model them
+at 98% identification accuracy for that reason. Any pitch that wins by making
+the human incompetent is not worth making.
+
+What the operator cannot do is **not be there.** They are occupied for the
+whole dive, one person per robot, and they forget the reef between trips.
 
 ## Why selling the fish is not the business
 
@@ -621,13 +645,13 @@ direct about it.
 There is a real market for lionfish. Divers are paid **$4.00 to $6.50 a pound**
 by licensed wholesalers. Whole Foods has sold whole Florida-caught lionfish at
 **$9.99 a pound**, fillets around **$29.99**. Bounty programmes have paid **$5
-to $10 a fish**. Florida built a whole campaign around eating them.
+to $10 a fish**. Florida built a whole run around eating them.
 
 Now do the arithmetic. A lionfish weighs about a pound. At $5.25 to the diver,
 **one lionfish is worth about five dollars, and takes an hour of boat time to
 find.**
 
-A campaign that removes 47 fish generates **$246** against a bill in the
+A run that removes 47 fish generates **$246** against a bill in the
 thousands. **The catch covers under a tenth of the cost of going out to get
 it.**
 
@@ -655,19 +679,29 @@ What they are buying is not fish. It is **suppression of an invasive
 population below the level where it damages the reef**, delivered as a
 recurring service with a number attached.
 
-That matters, because reefs refill. Starting from 90 lionfish, a skilled
-operator leaves 94 after six dives: the population grew despite the culling.
-Ours leaves 73. **Suppression that does not keep up is money spent on
-nothing**, which is a sharper sales argument than any efficiency ratio.
+That matters, because reefs refill. Starting from 90 lionfish and six dives
+of work: an unguided sweep leaves **95**, more than it found. A skilled
+operator leaves **84**, so they are just about holding the line. Ours leaves
+**73**.
+
+**Suppression that barely keeps pace is money spent standing still**, and that
+is a sharper argument than any efficiency ratio.
 
 ## How it scales
 
 The unit economics improve in two directions that compound.
 
-**Fleet leverage.** Today one trained pilot flies one robot for the whole
-dive. Ours needs a person only for the frames it is unsure about. Five robots
-per operator takes cost per fish from $68 to $55 on these numbers, and the
-ratio keeps improving until the review queue saturates the person.
+**Fleet leverage.** This is the whole thing. Today one trained pilot flies one
+robot for the entire dive, and that is a hard ceiling: ten robots means ten
+pilots and ten salaries. Ours needs a person only for the frames it is unsure
+about, about 21 across six dives. Five robots per operator takes cost per fish
+from $68 to $55, and it keeps improving until the review queue saturates the
+person.
+
+Species identification is not where we beat the human, because the human is
+already excellent at it. **It is the thing that lets us remove the human from
+the loop.** Without it the robot cannot be trusted to act alone, and if it
+cannot act alone you are back to one salary per machine.
 
 **Software, not hardware.** We do not manufacture anything. The robot already
 exists and the habitat maps are free and global. What we sell runs on top of
@@ -700,6 +734,6 @@ simulation answers that. It is the first thing we would go and find out.
 
 **The fleet ratio is an engineering question we have not answered.** Five
 robots per operator is plausible given a review queue of 21 frames per
-campaign, but the real limit depends on how fast a person can clear that
+run, but the real limit depends on how fast a person can clear that
 queue and how much else the job involves.
 """

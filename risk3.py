@@ -7,7 +7,7 @@ import planner, baseline, pilot
 START, DENSITY, SEEDS, DIVES = (2, 2), 10.0, 40, 6
 RECALL = 240
 
-def campaign(s):
+def run_dives(s):
     r = Reef(density_per_ha=DENSITY, seed=s)
     bel = Belief(r, expected_fish=r.n_fish_initial)
     ours = sum(planner.run_dive(r, bel, start=START, seed=s*10+d)["caught"]
@@ -23,9 +23,9 @@ def campaign(s):
         mem = res["path"][-RECALL:]
     return ours, sw, pl
 
-res = np.array([campaign(s) for s in range(SEEDS)])
+res = np.array([run_dives(s) for s in range(SEEDS)])
 ours, sw, pl = res[:,0], res[:,1], res[:,2]
-print(f"\n  {SEEDS} reefs, {DIVES}-dive campaigns, pilot recall = {RECALL} cells\n")
+print(f"\n  {SEEDS} reefs, {DIVES}-dive runs, pilot recall = {RECALL} cells\n")
 print(f"  coverage sweep  {sw.mean():5.1f}")
 print(f"  human pilot     {pl.mean():5.1f}")
 print(f"  reef savior     {ours.mean():5.1f}   "
