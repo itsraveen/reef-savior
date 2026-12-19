@@ -1,56 +1,84 @@
 """The headline comparison.
 
-A culling campaign: repeated 40-minute dives on one reef. Our robot carries
-its belief map between dives. The coverage sweep gets a fresh random offset
-each dive but has no memory.
+A culling campaign: repeated 40-minute dives on one reef, with both the
+target species and confusable native fish present. Our robot carries its
+belief map between dives and checks what it is looking at before culling.
+The others have no memory and no check.
 
 All parameters and their sources are in params.py.
+Identification verdicts come from data/id_cache.json; see identify.py.
 """
-import numpy as np
 from reef import Reef
 from belief import Belief
-import planner, baseline
+import planner, baseline, pilot, identify
 
-REEFS, DIVES, DENSITY = 25, 8, 10.0
+REEFS, DIVES, DENSITY = 25, 6, 10.0
 START = (2, 2)
+RECALL = 240          # cells the operator recalls between dives
 
 
-def campaign(naive=False, flat=False):
-    tot = np.zeros(DIVES)
+def ours(naive=False, flat=False, ident=True):
+    t = n = h = 0.0
     for s in range(REEFS):
         r = Reef(density_per_ha=DENSITY, seed=s)
         b = Belief(r, expected_fish=r.n_fish_initial, naive=naive, flat=flat)
+        ii = identify.make_identifier(seed=s, threshold=0.80) if ident else None
         for d in range(DIVES):
-            tot[d] += planner.run_dive(r, b, start=START, seed=s * 10 + d)["caught"]
-    return tot / REEFS
+            res = planner.run_dive(r, b, start=START, seed=s * 10 + d,
+                                   identify=ii)
+            t += res["caught"]; n += res["natives"]; h += res["held"]
+    return t / REEFS, n / REEFS, h / REEFS
 
 
 def sweep():
-    tot = np.zeros(DIVES)
+    t = n = 0.0
     for s in range(REEFS):
         r = Reef(density_per_ha=DENSITY, seed=s)
         for d in range(DIVES):
-            tot[d] += baseline.run_dive(r, start=START, seed=s * 10 + d)["caught"]
-    return tot / REEFS
+            res = baseline.run_dive(r, start=START, seed=s * 10 + d)
+            t += res["caught"]; n += res["natives"]
+    return t / REEFS, n / REEFS, 0.0
+
+
+def operator():
+    t = n = 0.0
+    for s in range(REEFS):
+        r = Reef(density_per_ha=DENSITY, seed=s)
+        mem = []
+        for d in range(DIVES):
+            res = pilot.run_dive(r, start=START, seed=s * 10 + d,
+                                 prior_memory=mem)
+            t += res["caught"]; n += res["natives"]
+            mem = res["path"][-RECALL:]
+    return t / REEFS, n / REEFS, 0.0
 
 
 def main():
-    sw, full, naive, flat = sweep(), campaign(), campaign(naive=True), campaign(flat=True)
+    rows = [
+        ("coverage sweep", sweep()),
+        ("human operator", operator()),
+        ("ours, no identification", ours(ident=False)),
+        ("ours, uniform prior", ours(flat=True)),
+        ("ours, naive updates", ours(naive=True)),
+        ("ours, full system", ours()),
+    ]
     n_fish = int(round(DENSITY * 9.0))
-
-    print(f"\n  9 ha reef, {n_fish} fish ({DENSITY:.0f}/ha), {DIVES} consecutive "
-          f"40-min dives, {REEFS} reefs")
-    print(f"  detection calibrated to 15.9% (Wassermann et al. 2015)\n")
-    print("  dive             ", "  ".join(f"{i+1:>5}" for i in range(DIVES)),
-          "    total")
-    for name, v in [("coverage sweep   ", sw), ("no habitat priors", flat),
-                    ("naive updates    ", naive), ("full system      ", full)]:
-        print(f"  {name}", "  ".join(f"{x:5.2f}" for x in v), f"   {v.sum():6.1f}")
-
-    print(f"\n  removed per campaign:   {full.sum():.0f} of {n_fish}"
-          f"   vs sweep {sw.sum():.0f}   ->  {full.sum()/sw.sum():.1f}x")
-    print(f"  habitat priors worth:   {full.sum()/flat.sum():.2f}x")
-    print(f"  bayesian updates worth: {full.sum()/naive.sum():.2f}x\n")
+    print(f"\n  {REEFS} reefs, {n_fish} lionfish and about "
+          f"{int(round(n_fish * 1.5))} confusable natives, "
+          f"{DIVES} dives of 40 min")
+    print("  detection 15.9% (Wassermann et al. 2015); identification by "
+          "Claude on 28 real photographs\n")
+    print(f"  {'':<26} {'lionfish':>9} {'natives killed':>15} {'held':>7}")
+    for name, (t, n, h) in rows:
+        print(f"  {name:<26} {t:>9.1f} {n:>15.1f} {h:>7.1f}")
+    full = rows[-1][1][0]
+    print(f"\n  vs coverage sweep:     {full / max(rows[0][1][0], 1e-9):.1f}x")
+    print(f"  vs human operator:     {full / max(rows[1][1][0], 1e-9):.1f}x")
+    print(f"  vs no identification:  {full / max(rows[2][1][0], 1e-9):.1f}x")
+    print(f"\n  habitat priors worth:   "
+          f"{full / max(rows[3][1][0], 1e-9):.2f}x")
+    print(f"  bayesian updates worth: "
+          f"{full / max(rows[4][1][0], 1e-9):.2f}x\n")
 
 
 if __name__ == "__main__":

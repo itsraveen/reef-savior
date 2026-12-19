@@ -57,8 +57,19 @@ back.
 **3. It does not forget.**
 Across weeks of diving, it remembers every square metre it has searched, how
 well it searched it, and where it found fish. A human operator cannot hold
-3,600 locations in their head. This turns out to be where almost all of the
-value is.
+3,600 locations in their head.
+
+**4. It checks what it is about to kill.**
+A reef is full of fish, and several of them look like lionfish. Scorpionfish
+in particular are spiny, mottled and sit motionless on the bottom. Before the
+robot acts, Claude looks at the camera frame and says what it sees and how
+sure it is. Below a confidence threshold the robot does nothing and flags the
+frame for a person.
+
+This matters more than it sounds. The robot can only hold ten fish before it
+has to surface, so every scorpionfish it grabs is a slot it cannot spend on a
+lionfish. A robot that searches brilliantly but cannot tell the species apart
+simply fills its tank faster with the wrong animal.
 
 ## Why it matters commercially
 
@@ -67,12 +78,14 @@ everywhere. The second half is what breaks culling programmes, because the
 robot spends its battery swimming over empty reef.
 
 **Our advantage grows exactly as the problem gets harder.** On a crowded
-reef we're no better than anyone else. On a reef that's been worked for a
-season, we remove around **1.5x more fish per dive** than a skilled operator,
-and the gap widens every week.
+reef we are no better than anyone else. On a reef that has been worked for a
+season, across 25 simulated reefs and six dives each, we remove **twice as
+many lionfish as a skilled operator and kill no native fish at all**, where
+the operator kills 31.
 
-And because the robot asks a human only when it isn't sure what it's looking
-at, **one person can supervise several robots instead of driving one.**
+And because the robot asks a person only when it is not sure what it is
+looking at, **one person can supervise several robots instead of driving
+one.** In those runs it asked for help on about 23 frames out of roughly 190.
 
 ## Beyond lionfish
 
@@ -147,8 +160,47 @@ each decides where to go.
 - **Reef Savior**: habitat knowledge, evidence-weighted searching, full
   memory across dives.
 
-Across 40 simulated reefs and 6 dives each: **46 fish removed, versus 33 for
-the sweep and 29 for the pilot.**
+Across 25 simulated reefs and 6 dives each:
+
+| | lionfish removed | native fish killed | frames held for a person |
+|---|---|---|---|
+| Coverage sweep | 20.5 | 38.8 | 0 |
+| Human operator | 21.7 | 31.1 | 0 |
+| Ours, with the check turned off | 22.7 | 37.3 | 0 |
+| **Ours, full system** | **43.8** | **0.0** | 23.4 |
+
+Note the third row. Searching better but acting without checking is barely
+an improvement, because the gain is spent grabbing the wrong fish. The two
+halves only work together.
+
+## How the species identification was tested
+
+The camera frames are 28 real field photographs from iNaturalist, all CC
+licensed, half lionfish and half species a lionfish detector would plausibly
+flag: scorpionfish, Nassau grouper, schoolmaster snapper, squirrelfish.
+
+They were copied to shuffled, meaningless filenames and the mapping was
+withheld until every verdict had been recorded, so folder and file names
+could not give the answer away.
+
+Acting only above 80% confidence:
+
+| | |
+|---|---|
+| lionfish correctly culled | 13 |
+| native fish correctly spared | 12 |
+| native fish killed | 0 |
+| lionfish missed | 0 |
+| held for a person | 3 |
+
+The three it refused to act on were two scorpionfish so well camouflaged
+they could not be located in the frame at all, and one lionfish silhouetted
+in shadow. It did not guess at any of them.
+
+**Caveats:** 28 photographs is a small test set. The confidence values are
+the model's own and are not calibrated. The lionfish photographs are mostly
+clear while several of the others are genuinely cryptic, so the set is not
+balanced for difficulty. Full detail is in `data/id_cache.json`.
 """
 
 
@@ -238,7 +290,7 @@ Constraints: 40-minute battery, 10-fish capacity. Both are hard stops.
 | Belief update | Bayes' rule, closed form. No training. |
 | Path selection | Decision-theoretic argmax over sampled candidates |
 | Habitat priors | LLM-generated from ecology literature, emitted as JSON |
-| Species ID | Vision model, thresholded at 0.80 confidence |
+| Species ID | Claude vision, thresholded at 0.80 confidence, verdicts cached |
 | Narration | LLM |
 
 **No neural network is in the control loop.** The planner runs with the API
@@ -251,15 +303,44 @@ Three searchers run against byte-identical `Reef` instances: same habitat
 field, same fish positions, same RNG stream for detection rolls. Only the
 policy differs.
 
-Ablations (40 reefs × 6 dives, 10 fish/ha):
+Ablations (25 reefs × 6 dives, 10 lionfish/ha plus 1.5× confusable natives):
 
-| Configuration | Fish removed |
-|---|---|
-| Coverage sweep (boustrophedon, randomised offset) | 32.6 |
-| Simulated pilot (habitat-greedy, 1-dive memory) | 29.0 |
-| Ours, uniform prior | 45.9 → ×1.18 from priors |
-| Ours, naive updates (miss ⇒ empty) | 47.6 → ×1.14 from Bayes |
-| **Ours, full** | **46.0** |
+| Configuration | lionfish | natives killed | held |
+|---|---|---|---|
+| Coverage sweep (boustrophedon, randomised offset) | 20.5 | 38.8 | 0 |
+| Simulated operator (habitat-greedy, 1-dive memory) | 21.7 | 31.1 | 0 |
+| Ours, identification disabled | 22.7 | 37.3 | 0 |
+| Ours, uniform prior | 38.0 | 0.0 | 22.2 |
+| Ours, naive updates (miss ⇒ empty) | 41.4 | 0.0 | 21.7 |
+| **Ours, full** | **43.8** | **0.0** | 23.4 |
+
+Component contributions: identification ×1.9, habitat priors ×1.15,
+Bayesian updating ×1.06. The identification gate dominates, because the
+10-fish capacity is the binding constraint and a non-target consumes a slot
+exactly as a target does. Search quality alone is worth little once
+non-targets are present: ours with the gate disabled beats the sweep by only
+×1.1 and loses to it outright on 28% of reefs.
+
+## Identification
+
+Frames are 28 CC-licensed iNaturalist photographs, 14 *Pterois* and 14
+confusable non-targets (Scorpaenidae, *Epinephelus striatus*, *Lutjanus
+apodus*, Holocentridae). Verdicts were produced by Claude Opus 5 in a Claude
+Code session, not through the API; `identify.py` reproduces the same call
+against the Messages API given a key.
+
+Protocol: images were copied to shuffled opaque filenames with the mapping
+withheld until every verdict was recorded. At τ = 0.80: 13 TP, 12 TN, 0 FP,
+0 FN, 3 abstentions. The abstentions were two scorpionfish not locatable in
+frame (0.40, 0.45) and one silhouetted lionfish (0.72).
+
+The asymmetric loss is stated in the prompt: a missed lionfish can be taken
+on a later dive, a dead native cannot be undone. Abstention is the designed
+behaviour, not a failure mode.
+
+n = 28 is small and self-reported confidence is uncalibrated; treat the
+figures as indicative. The pairing of simulator ground truth to photograph
+is ours, the verdict is the model's.
 
 Sensitivity: varying habitat-detection contrast from 0.95 to 0.0 moves the
 advantage only from 1.52x to 1.43x. The result is not an artefact of that
@@ -272,6 +353,10 @@ assumption.
 - No hydrodynamics, no navigation drift, no obstacle avoidance.
 - The aggregation boost after a catch is hand-tuned and contributes little
   (measured at under 5%).
+- Identification verdicts are cached per photograph, so the same frame always
+  yields the same call. A live classifier would vary run to run.
+- The confusable-native ratio of 1.5 per target is an assumption and it
+  drives the headline result. It is exposed as a slider.
 - The pilot model is our construction. Its memory horizon is the single most
   consequential assumption in the comparison. See `pilot_sensitivity.py`.
 
@@ -279,6 +364,7 @@ assumption.
 
 ```
 params.py     every constant, with source or ASSUMPTION marked
+identify.py   species identification, cache, blind scoring report
 reef.py       habitat generation, fish placement, sensor model
 belief.py     prior construction and Bayes updates
 planner.py    gain map, destination scoring, dive loop
