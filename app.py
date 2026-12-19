@@ -118,14 +118,17 @@ sb.caption(f"Detection calibrated to {P.DETECTION_OVERALL:.1%} "
 FRAME_SKIP = {"slow": 1, "normal": 3, "fast": 6}[speed]
 PAUSE = {"slow": 0.05, "normal": 0.012, "fast": 0.0}[speed]
 
-tab_demo, tab_how, tab_tech, tab_method = st.tabs(
-    ["Live demo", "How it works", "Technical", "Method & sources"])
+tab_demo, tab_how, tab_tech, tab_ai, tab_method = st.tabs(
+    ["Live demo", "How it works", "Technical", "AI", "Method & sources"])
 
 with tab_how:
     st.markdown(explain.HOW_IT_WORKS)
 
 with tab_tech:
     st.markdown(explain.TECHNICAL)
+
+with tab_ai:
+    st.markdown(explain.AI_LAYER)
 
 with tab_method:
     st.markdown(explain.METHOD)
