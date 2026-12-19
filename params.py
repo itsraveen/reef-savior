@@ -17,6 +17,11 @@ CAPACITY = 10
 BATTERY_MIN = 40.0
 # ASSUMPTION. No published endurance figure for the Guardian.
 
+SURFACE_MIN = 6.0
+# ASSUMPTION. Time to ascend, hand over the catch and descend again once the
+# 10-fish hold is full. Filling up does NOT end the dive: the robot empties
+# and carries on until the battery is gone. Reef depths here run 8 to 55 m.
+
 SPEED_MS = 0.5
 # ASSUMPTION. Typical small observation-class ROV survey speed.
 

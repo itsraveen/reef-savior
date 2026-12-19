@@ -86,7 +86,7 @@ that cannot hold a lionfish.
 | Memory between dives | one person's recollection | every square metre, scored |
 | Species identification | the operator, and they are good at it | the model, with uncertain cases held |
 | Operator load | one person per robot, all dive | one person per fleet, on call |
-| Lionfish per six dives | 36.5 | 46.8 |
+| Lionfish per six dives | 36.6 | 49.0 |
 
 ## How we measure success
 
@@ -111,12 +111,12 @@ robot spends its battery swimming over empty reef. **Our advantage grows
 exactly as the problem gets harder.**
 
 Across 25 simulated reefs and six dives each, we remove **about a third more
-lionfish than a skilled operator**, on the same boat and the same day rate.
+lionfish than a skilled operator** (49.0 against 36.6), on the same boat and
+the same day rate.
 
 But the number to hold on to is this. Every reef starts with 90 lionfish.
 After six dives, with the reef refilling as real reefs do, an unguided sweep
-leaves **95**, more than it found. A skilled operator leaves **84**, just
-about holding the line. Ours leaves **73**.
+leaves **86** and a skilled operator leaves **83**. Ours leaves **71**.
 
 **And the operator has to be there for every minute of it.** That is the real
 ceiling: ten robots means ten pilots. Ours asks a person about 21 times across
@@ -125,7 +125,7 @@ six dives, and only when it is unsure what it is looking at.
 The robot only interrupts a person when it is unsure what it is looking at,
 about 21 times across six dives, so one operator can watch a fleet instead of
 flying one machine. On the same vessel at the same day rate that works out at
-roughly **half the cost per lionfish removed**.
+about **40% less per lionfish removed**.
 
 The full cost breakdown, including why selling the catch does not pay for any
 of this, is in the Commercial value tab.
@@ -260,12 +260,17 @@ positions, same random stream for detection rolls. Only the policy differs.
 
 | Configuration | lionfish | natives killed | held | left on reef |
 |---|---|---|---|---|
-| Coverage sweep (boustrophedon, randomised offset) | 24.8 | 34.8 | 0 | 95 |
-| Simulated operator (habitat-greedy, 1-dive memory, 98% ID) | 36.5 | 2.2 | 0 | 84 |
-| Ours, identification disabled | 25.6 | 34.4 | 0 | 94 |
-| Ours, uniform prior | 38.3 | 0.0 | 15.7 | 82 |
-| Ours, naive updates (miss implies empty) | 42.6 | 0.0 | 19.1 | 77 |
-| **Ours, full** | **46.8** | **0.0** | 21.0 | **73** |
+| Coverage sweep (boustrophedon, randomised offset) | 33.7 | 48.5 | 0 | 86 |
+| Simulated operator (habitat-greedy, 1-dive memory, 98% ID) | 36.6 | 2.1 | 0 | 83 |
+| Ours, identification disabled | 44.7 | 60.7 | 0 | 75 |
+| Ours, uniform prior | 38.4 | 0.0 | 16.2 | 82 |
+| Ours, naive updates (miss implies empty) | 43.6 | 0.0 | 18.7 | 76 |
+| **Ours, full** | **49.0** | **0.0** | 21.4 | **71** |
+
+A full hold does not end a dive. The robot surfaces, hands over the catch and
+descends again, costing 6 minutes; only the battery ends the dive. Getting
+this wrong earlier made capacity the binding constraint and inflated the value
+of identification.
 
 **lionfish** is target individuals removed across six dives. Higher is better,
 but on its own it is a misleading number, which is why we report the rest.
@@ -285,21 +290,35 @@ them faster than they arrive. The sweep and the operator do not, so their
 reefs end up with more lionfish than they started with. Ours ends at 73.
 
 Component contributions, each measured by disabling it and re-running:
-identification is worth 80% more lionfish removed, habitat priors 22%,
-evidence-weighted updating 10%.
+habitat priors are worth 27% more lionfish removed, evidence-weighted updating
+12%, and identification 10% **plus 61 native fish not destroyed**.
 
 Two rows are worth staring at.
 
 **Row two.** The operator is good: habitat intuition and 98% identification,
 which the literature supports (Anderson et al. 2017 recorded no non-target
-bycatch across every cull in their Belize study). They remove 36.5 fish. Our
+bycatch across every cull in their Belize study). They remove 36.6 fish. Our
 margin over a competent human is 1.3x, not the 2x we would get by modelling
 them as careless.
 
-**Row three.** Searching better while acting blindly is worth almost nothing,
-because the extra finds are spent on non-targets. Identification is not how we
-beat the operator, since they already do it well. It is what lets the robot
-operate without one.
+**Row three.** With surfacing modelled properly, acting blindly costs only
+about 10% of the fish removed, because a wasted slot costs a trip rather than
+the whole dive. But it destroys **61 native fish**. On a shallow reef
+identification is an ecological argument, not an efficiency one.
+
+That changes with depth. Surfacing cost sensitivity (`surface_test.py`), as
+the value of identification in lionfish removed:
+
+| round trip to empty the hold | identification worth |
+|---|---|
+| 2 min | 1.04x |
+| 6 min (our default) | 1.13x |
+| 12 min | 1.20x |
+| 20 min | 1.41x |
+
+The Guardian is rated to 700 feet, and the entire case for robots is reaching
+depths divers cannot. **At those depths every wasted slot is minutes of
+battery, and identifying before you grab pays for itself twice over.**
 
 ### Sensitivity
 
@@ -323,14 +342,16 @@ dives makes them match us exactly. That is the honest version of the claim:
 - No hydrodynamics, no navigation drift, no obstacle avoidance.
 - Identification verdicts are cached per photograph, so the same frame always
   returns the same call. A live classifier would vary run to run.
-- The confusable-native ratio of 1.5 per target drives the headline result and
-  is an assumption. It is exposed as a slider.
+- The confusable-native ratio of 1.5 per target is an assumption and is
+  exposed as a slider.
+- Surfacing time when the hold is full is an assumption (6 minutes) and it
+  changes how much identification is worth. See `surface_test.py`.
 - The operator model is our construction. Its memory horizon is the single
   most consequential assumption in the comparison (`pilot_sensitivity.py`),
   and its 98% identification accuracy is a source-backed estimate rather than
-  a measured figure. Our simulated operator removes 6 lionfish per dive, well
-  above the 2.58 per diver-hour reported for volunteer cullers, so the
-  baseline is generous rather than weak.
+  a measured figure. Our simulated operator removes about 6 lionfish per dive, well above the
+  2.58 per diver-hour reported for volunteer cullers, so the baseline is
+  generous rather than weak.
 
 ## Repository
 
@@ -617,15 +638,15 @@ across hundreds of dives.
 
 | | lionfish removed | native fish killed | cost per lionfish | catch sold at market |
 |---|---|---|---|---|
-| Coverage sweep, no operator | 24.8 | 34.8 | $129 | $130 |
-| Human operator flying the robot | 36.5 | 2.2 | $88 | $192 |
-| **Ours, one robot** | **46.8** | **0** | **$68** | $246 |
-| **Ours, one operator per five robots** | **46.8** | **0** | **$55** | $246 |
+| Coverage sweep, no operator | 33.7 | 48.5 | $95 | $177 |
+| Human operator flying the robot | 36.6 | 2.1 | $87 | $192 |
+| **Ours, one robot** | **49.0** | **0** | **$65** | $257 |
+| **Ours, one operator per five robots** | **49.0** | **0** | **$52** | $257 |
 
 Same vessel, same crew, same day rate. The only thing that changed is what
 happens during the forty minutes of battery.
 
-**About 38% lower cost per lionfish removed than a skilled operator**, once
+**About 40% lower cost per lionfish removed than a skilled operator**, once
 one person can watch several robots.
 
 Note the second row carefully. **A human operator is good.** They know where
@@ -651,7 +672,7 @@ Now do the arithmetic. A lionfish weighs about a pound. At $5.25 to the diver,
 **one lionfish is worth about five dollars, and takes an hour of boat time to
 find.**
 
-A run that removes 47 fish generates **$246** against a bill in the
+A run that removes 49 fish generates **$257** against a bill in the
 thousands. **The catch covers under a tenth of the cost of going out to get
 it.**
 
@@ -680,9 +701,9 @@ population below the level where it damages the reef**, delivered as a
 recurring service with a number attached.
 
 That matters, because reefs refill. Starting from 90 lionfish and six dives
-of work: an unguided sweep leaves **95**, more than it found. A skilled
-operator leaves **84**, so they are just about holding the line. Ours leaves
-**73**.
+of work: an unguided sweep leaves **86**, a skilled operator leaves **83**,
+and ours leaves **71**. Every one of them is fighting roughly 32 new arrivals
+over that period.
 
 **Suppression that barely keeps pace is money spent standing still**, and that
 is a sharper argument than any efficiency ratio.
@@ -695,7 +716,7 @@ The unit economics improve in two directions that compound.
 robot for the entire dive, and that is a hard ceiling: ten robots means ten
 pilots and ten salaries. Ours needs a person only for the frames it is unsure
 about, about 21 across six dives. Five robots per operator takes cost per fish
-from $68 to $55, and it keeps improving until the review queue saturates the
+from $65 to $52, and it keeps improving until the review queue saturates the
 person.
 
 Species identification is not where we beat the human, because the human is

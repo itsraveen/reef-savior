@@ -6,7 +6,7 @@ so the numbers in run_compare.py and threeway.py are unaffected.
 """
 import numpy as np
 from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
-                    VIS_RADIUS)
+                    VIS_RADIUS, SURFACE_MIN)
 import planner as PL
 import pilot as PI
 from planner import ID_THRESHOLD
@@ -19,7 +19,11 @@ STEP = MOVE_MIN_PER_CELL + SCAN_MIN
 class Runner:
     """Common bookkeeping for one searcher across a run of dives."""
 
-    def __init__(self, name, reef, identify=None):
+    def __init__(self, name, reef, identify=None, id_accuracy=None):
+        """identify: a model-backed Identifier (ours).
+        id_accuracy: a plain accuracy for a human looking at the feed, used
+        for the operator. People are good at this: Anderson et al. 2017
+        recorded no non-target bycatch across every cull in their study."""
         self.name = name
         self.reef = reef
         self.pos = (2, 2)
@@ -28,18 +32,33 @@ class Runner:
         self.total = 0           # target species removed
         self.natives = 0         # non-target fish killed
         self.held = 0            # flagged for a human instead of acting
+        self.trips = 0           # surfacing trips to empty a full hold
+        self.surfacing = False
         self.per_dive = []
         self.belief = None
         self._dive_taken = 0
+        self._hold = 0
         self.identify = identify
+        self.id_accuracy = id_accuracy
         self.last_verdict = None
+        self._rng = np.random.default_rng(12345)
 
     def _take(self, held_count):
         """Scan from here. Returns (targets, natives, held) taken this step."""
         got = nat = hold = 0
         for c, kind, pd in self.reef.scan(self.pos, VIS_RADIUS):
             if kind and held_count + 0 >= 0 and self._space():
-                if self.identify is not None:
+                if self.id_accuracy is not None:
+                    # a person judging the video feed
+                    if self._rng.random() >= self.id_accuracy:
+                        wrong = True
+                    else:
+                        wrong = False
+                    if kind == "target" and wrong:
+                        continue            # mistaken for a native, spared
+                    if kind == "native" and not wrong:
+                        continue            # correctly identified, spared
+                elif self.identify is not None:
                     label, conf = self.identify(kind)
                     self.last_verdict = (kind, label, conf)
                     if conf < ID_THRESHOLD:
@@ -65,7 +84,16 @@ class Runner:
         return got, nat, hold
 
     def _space(self):
-        return (self._dive_taken) < CAPACITY
+        return self._hold < CAPACITY
+
+    def _maybe_surface(self, t):
+        """Full hold: ascend, hand over the catch, descend. Costs time but
+        does not end the dive; only the battery does that."""
+        if self._hold < CAPACITY:
+            return t, False
+        self._hold = 0
+        self.trips += 1
+        return t + SURFACE_MIN, True
 
 
 def sweep_dive(R, seed):
@@ -79,19 +107,23 @@ def sweep_dive(R, seed):
 
     t, caught = 0.0, 0
     R._dive_taken = 0
+    R._hold = 0
     for i, r in enumerate(rows):
         cols = list(range(VIS_RADIUS, n - VIS_RADIUS))
         if i % 2:
             cols.reverse()
         for c in cols:
-            if t >= BATTERY_MIN or R._dive_taken >= CAPACITY:
+            if t >= BATTERY_MIN:
+                return
+            t, surfaced = R._maybe_surface(t)
+            if surfaced and t >= BATTERY_MIN:
                 return
             t += STEP
             R.pos = (r, c)
             R.path.append(R.pos)
             got, nat, _ = R._take(0)
             caught += got
-            R._dive_taken += got + nat
+            R._hold += got + nat
             yield t, caught
 
 
@@ -102,8 +134,9 @@ def pilot_dive(R, seed, recent, appeal_weights=None):
     appeal = np.array([table[h] for h in HABITATS])[R.reef.habitat].astype(float)
     t, caught = 0.0, 0
     R._dive_taken = 0
+    R._hold = 0
 
-    while t < BATTERY_MIN and R._dive_taken < CAPACITY:
+    while t < BATTERY_MIN:
         best, best_score = None, -1.0
         r0, c0 = R.pos
         H = PI.SIGHT_HORIZON
@@ -124,7 +157,10 @@ def pilot_dive(R, seed, recent, appeal_weights=None):
         steps = max(abs(best[0] - R.pos[0]), abs(best[1] - R.pos[1]))
         start = R.pos
         for i in range(1, steps + 1):
-            if t >= BATTERY_MIN or R._dive_taken >= CAPACITY:
+            if t >= BATTERY_MIN:
+                return
+            t, surfaced = R._maybe_surface(t)
+            if surfaced and t >= BATTERY_MIN:
                 return
             r = round(start[0] + (best[0] - start[0]) * i / steps)
             c = round(start[1] + (best[1] - start[1]) * i / steps)
@@ -134,7 +170,7 @@ def pilot_dive(R, seed, recent, appeal_weights=None):
             recent.add(R.pos)
             got, nat, _ = R._take(0)
             caught += got
-            R._dive_taken += got + nat
+            R._hold += got + nat
             yield t, caught
 
 
@@ -144,22 +180,26 @@ def savior_dive(R, seed):
     kernel = PL._view_kernel()
     t, caught = 0.0, 0
     R._dive_taken = 0
+    R._hold = 0
 
-    while t < BATTERY_MIN and R._dive_taken < CAPACITY:
+    while t < BATTERY_MIN:
         gain = PL.expected_gain_map(R.belief.p, vis, kernel)
         target = PL.choose_target(gain, R.pos, rng)
         route = PL._line(R.pos, target)
         if not route:
             return
         for cell in route:
-            if t >= BATTERY_MIN or R._dive_taken >= CAPACITY:
+            if t >= BATTERY_MIN:
+                return
+            t, surfaced = R._maybe_surface(t)
+            if surfaced and t >= BATTERY_MIN:
                 return
             t += STEP
             R.pos = cell
             R.path.append(R.pos)
             got, nat, _ = R._take(0)
             caught += got
-            R._dive_taken += got + nat
+            R._hold += got + nat
             yield t, caught
             if got:
                 break    # a catch changes the map, replan

@@ -6,7 +6,7 @@ Pure decision theory -- this runs with the API switched off.
 """
 import numpy as np
 from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
-                    VIS_RADIUS, SIGHT_DECAY)
+                    VIS_RADIUS, SIGHT_DECAY, SURFACE_MIN)
 
 N_CANDIDATES = 60       # destinations considered each time it replans
 ID_THRESHOLD = 0.80     # below this the robot does not act, it asks a human
@@ -93,9 +93,10 @@ def run_dive(reef, belief, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
     kernel = _view_kernel()
 
     caught, natives, held, t = 0, 0, 0, 0.0
+    hold, trips = 0, 0          # fish aboard, and surfacing trips made
     path, log = [pos], []
 
-    while t < battery and caught + natives < capacity:
+    while t < battery:
         gain = expected_gain_map(belief.p, vis, kernel)
         target = choose_target(gain, pos, rng)
         route = _line(pos, target)
@@ -103,14 +104,20 @@ def run_dive(reef, belief, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
             break
 
         for cell in route:
-            if t >= battery or caught + natives >= capacity:
+            if t >= battery:
                 break
+            if hold >= capacity:            # full: surface, empty, go back down
+                t += SURFACE_MIN
+                hold = 0
+                trips += 1
+                if t >= battery:
+                    break
             t += MOVE_MIN_PER_CELL + SCAN_MIN
             pos = cell
             path.append(pos)
             found = False
             for c, kind, pd in reef.scan(pos, VIS_RADIUS):
-                if kind and caught + natives < capacity:
+                if kind and hold < capacity:
                     verdict = identify(kind) if identify else ("target", 1.0)
                     label, conf = verdict
                     if conf < ID_THRESHOLD:
@@ -122,6 +129,7 @@ def run_dive(reef, belief, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
                             caught += 1; reef.remove(c)
                         else:
                             natives += 1; reef.remove_native(c)
+                        hold += 1
                         belief.on_detect(c)
                         log.append((round(t, 1), c, "culled"))
                         found = True
@@ -133,4 +141,4 @@ def run_dive(reef, belief, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
                 break   # a catch changes the map, replan now
 
     return {"caught": caught, "natives": natives, "held": held,
-            "minutes": round(t, 1), "path": path, "log": log}
+            "trips": trips, "minutes": round(t, 1), "path": path, "log": log}

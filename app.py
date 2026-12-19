@@ -12,7 +12,8 @@ import streamlit as st
 import params as P
 from reef import Reef, HABITATS as HABITAT_ORDER
 from belief import Belief
-import live, render, explain, brain, identify, economics as E
+import live, render, explain, brain, identify, pilot, economics as E
+import planner as planner_mod, baseline as baseline_mod
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -89,6 +90,16 @@ with sb.expander("Assumptions"):
         help="Lionfish have small home ranges and high site fidelity, so they "
              "relocate within a neighbourhood rather than roaming. Set to 0 "
              "for a reef that holds still. ASSUMPTION.")
+    surface_min = st.slider("Surfacing time when the hold is full (min)",
+        0.0, 25.0, float(P.SURFACE_MIN), 1.0,
+        help="A full 10-fish hold means ascend, hand over the catch and "
+             "descend again. It does not end the dive; only the battery "
+             "does. Cheap on a shallow reef, expensive at the depths where "
+             "robots are actually needed. ASSUMPTION.")
+    P.SURFACE_MIN = surface_min
+    import importlib as _il
+    for _m in (planner_mod, baseline_mod, pilot):
+        _il.reload(_m)
     recruit = st.slider("Reef refill per dive (share of original)",
         0.0, 0.20, 0.06, 0.01,
         help="Culled reefs refill from larvae and neighbouring reefs. The "
@@ -269,8 +280,9 @@ if not go:
              native_ratio=native_ratio)
     runners = [live.Runner(n, Reef(density_per_ha=density, seed=int(seed),
                                    contrast=contrast, occupancy=OCC,
-                                   native_ratio=native_ratio))
-               for n in NAMES]
+                                   native_ratio=native_ratio),
+                           id_accuracy=(pilot.ID_ACCURACY if i == 1 else None))
+               for i, n in enumerate(NAMES)]
     runners[2].belief = Belief(runners[2].reef,
                                expected_fish=runners[2].reef.n_fish_initial,
                                priors=OCC)
@@ -285,8 +297,9 @@ if not go:
 # --------------------------------------------------------------------- race
 runners = [live.Runner(n, Reef(density_per_ha=density, seed=int(seed),
                                contrast=contrast, occupancy=OCC,
-                               native_ratio=native_ratio))
-           for n in NAMES]
+                               native_ratio=native_ratio),
+                       id_accuracy=(pilot.ID_ACCURACY if i == 1 else None))
+           for i, n in enumerate(NAMES)]
 runners[2].belief = Belief(runners[2].reef,
                            expected_fish=runners[2].reef.n_fish_initial,
                            priors=OCC)

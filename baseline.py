@@ -1,7 +1,7 @@
 """What culling robots do today: a human flies a lawnmower pattern."""
 import numpy as np
 from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
-                    VIS_RADIUS)
+                    VIS_RADIUS, SURFACE_MIN)
 
 
 def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
@@ -13,6 +13,7 @@ def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
     rng = np.random.default_rng(seed)
     offset = int(rng.integers(0, spacing)) if seed is not None else 0
     caught, natives, t = 0, 0, 0.0
+    hold, trips = 0, 0
     pos = start or (VIS_RADIUS, VIS_RADIUS)
     path = [pos]
 
@@ -24,18 +25,24 @@ def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
         if i % 2:
             cols = reversed(list(cols))
         for c in cols:
-            if t >= battery or caught + natives >= capacity:
+            if t >= battery:
                 return {"caught": caught, "natives": natives, "held": 0,
-                        "minutes": round(t, 1), "path": path}
+                        "trips": trips, "minutes": round(t, 1), "path": path}
+            if hold >= capacity:
+                t += SURFACE_MIN; hold = 0; trips += 1
+                if t >= battery:
+                    return {"caught": caught, "natives": natives, "held": 0,
+                            "trips": trips, "minutes": round(t, 1), "path": path}
             t += MOVE_MIN_PER_CELL + SCAN_MIN
             pos = (r, c)
             path.append(pos)
             for cell, kind, pd in reef.scan(pos, VIS_RADIUS):
-                if kind and caught + natives < capacity:
+                if kind and hold < capacity:
                     # no identification step: whatever it sees, it takes
                     if kind == "target":
                         caught += 1; reef.remove(cell)
                     else:
                         natives += 1; reef.remove_native(cell)
-    return {"caught": caught, "natives": natives, "held": 0,
+                    hold += 1
+    return {"caught": caught, "natives": natives, "held": 0, "trips": trips,
             "minutes": round(t, 1), "path": path}
