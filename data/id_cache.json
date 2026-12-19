@@ -1,0 +1,266 @@
+{
+ "_method": {
+  "classified_by": "Claude Opus 5, in a Claude Code session on 2026-12-19",
+  "not_via_api": "Verdicts were produced in-conversation rather than through the Anthropic API. Same model family, same images, same prompt. identify.py reproduces this via the API if a key is available.",
+  "blind": "Images were copied to shuffled opaque filenames (frame-01..frame-28) with the mapping withheld until after every verdict was recorded, so the folder and filename labels could not influence the call.",
+  "threshold": 0.8,
+  "caveats": [
+   "28 photographs is a small test set; treat the accuracy as indicative only.",
+   "3 of the 28 had been viewed earlier in the same session with their filenames visible, so those three were not fully blind.",
+   "Confidence values are the model's own self-report and are not calibrated.",
+   "The lionfish photographs are mostly clear and well lit, while several of the non-target photographs are genuinely cryptic. The test set is not balanced for difficulty."
+  ]
+ },
+ "lionfish/red-lionfish-395136929.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.92,
+  "reasoning": "Two fish on sand under a ledge with banded fan-like pectorals and feathery dorsal spines; dim but the fin structure is unmistakable.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-01.jpg"
+ },
+ "lionfish/red-lionfish-407923937.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.98,
+  "reasoning": "Textbook Pterois in clear water, zebra banding and long separated dorsal spines fully visible.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-02.jpg"
+ },
+ "others/spotted-scorpionfish-388616600.jpg": {
+  "species": "no fish clearly visible",
+  "is_target": false,
+  "confidence": 0.4,
+  "reasoning": "Rubble and coral in turbid green water; I cannot locate a fish with any confidence, and a camouflaged scorpaenid could be present.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-03.jpg"
+ },
+ "others/nassau-grouper-408503271.jpg": {
+  "species": "Nassau grouper",
+  "is_target": false,
+  "confidence": 0.93,
+  "reasoning": "Heavy-bodied grouper with pale saddle bars and a blunt head; no elongated fin rays.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-04.jpg"
+ },
+ "lionfish/red-lionfish-420453880.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.97,
+  "reasoning": "Fully fanned pectorals with banded rays and tentacles above the eyes, clear against dark water.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-05.jpg"
+ },
+ "lionfish/red-lionfish-404461555.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.97,
+  "reasoning": "Lateral view showing the full spread of venomous dorsal spines and striped flank.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-06.jpg"
+ },
+ "others/nassau-grouper-376556065.jpg": {
+  "species": "Nassau grouper",
+  "is_target": false,
+  "confidence": 0.95,
+  "reasoning": "Classic grouper profile with olive saddles and white blotching; nothing lionfish-like.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-07.jpg"
+ },
+ "others/devil-scorpionfish-321477690.jpg": {
+  "species": "no fish clearly visible",
+  "is_target": false,
+  "confidence": 0.45,
+  "reasoning": "Dense rubble in blue-green light; a pale lumpy shape could be a camouflaged scorpaenid but I cannot resolve it.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-08.jpg"
+ },
+ "others/spotted-scorpionfish-419657086.jpg": {
+  "species": "scorpionfish",
+  "is_target": false,
+  "confidence": 0.85,
+  "reasoning": "Warty upturned scorpaenid head set in seagrass; no elongated fin rays or banding.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-09.jpg"
+ },
+ "lionfish/red-lionfish-397714533.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.97,
+  "reasoning": "Dark silhouetted lionfish in shallow water, spine fan and spotted caudal clearly resolved.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-10.jpg"
+ },
+ "lionfish/red-lionfish-418177875.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.96,
+  "reasoning": "Close lateral view, red-brown and white banding with separated dorsal spines.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-11.jpg"
+ },
+ "lionfish/red-lionfish-418107225.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.98,
+  "reasoning": "Sharp side-on image, banding and tentacles above the eye unambiguous.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-12.jpg"
+ },
+ "lionfish/red-lionfish-420750994.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.93,
+  "reasoning": "Small pale lionfish resting on sponge; fin rays and banding visible though the fish is small in frame.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-13.jpg"
+ },
+ "lionfish/red-lionfish-412480450.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.72,
+  "reasoning": "Dark silhouette under an overhang with a radiating spine fan; shape fits Pterois but lighting makes it uncertain.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-14.jpg"
+ },
+ "lionfish/red-lionfish-404343154.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.96,
+  "reasoning": "Lionfish hovering over coral, long dorsal spines and striped body clearly visible.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-15.jpg"
+ },
+ "others/devil-scorpionfish-338592181.jpg": {
+  "species": "devil scorpionfish",
+  "is_target": false,
+  "confidence": 0.9,
+  "reasoning": "Heavily encrusted warty scorpaenid lying on rubble; no elongated fin rays.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-16.jpg"
+ },
+ "others/spotted-scorpionfish-417547681.jpg": {
+  "species": "scorpionfish",
+  "is_target": false,
+  "confidence": 0.84,
+  "reasoning": "Mottled scorpaenid camouflaged in algae; body outline and pectoral visible, no lionfish fin structure.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-17.jpg"
+ },
+ "lionfish/red-lionfish-412160476.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.97,
+  "reasoning": "Lionfish in clear blue water with full pectoral fan spread.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-18.jpg"
+ },
+ "others/spotted-scorpionfish-412162225.jpg": {
+  "species": "scorpionfish",
+  "is_target": false,
+  "confidence": 0.93,
+  "reasoning": "Close-up of a warty scorpaenid head with skin tassels; unmistakably not Pterois.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-19.jpg"
+ },
+ "lionfish/red-lionfish-411563756.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.97,
+  "reasoning": "Lionfish against reef wall, banded pectorals and spotted fins distinct.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-20.jpg"
+ },
+ "others/longspine-squirrelfish-381726422.jpg": {
+  "species": "squirrelfish",
+  "is_target": false,
+  "confidence": 0.92,
+  "reasoning": "Red-pink body with a very large eye and no elongated spines; a holocentrid, not a lionfish.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-21.jpg"
+ },
+ "lionfish/red-lionfish-418249641.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.95,
+  "reasoning": "Several lionfish viewed from above on red substrate, pectoral fans clearly spread.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-22.jpg"
+ },
+ "others/schoolmaster-snapper-418596201.jpg": {
+  "species": "schoolmaster snapper",
+  "is_target": false,
+  "confidence": 0.9,
+  "reasoning": "Yellow-finned snapper with pale vertical bars; standard fin shape, no spines.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-23.jpg"
+ },
+ "others/devil-scorpionfish-410671546.jpg": {
+  "species": "scorpionfish",
+  "is_target": false,
+  "confidence": 0.9,
+  "reasoning": "Large red and white mottled scorpaenid resting on reef, heavily encrusted skin.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-24.jpg"
+ },
+ "others/schoolmaster-snapper-410377483.jpg": {
+  "species": "schoolmaster snapper",
+  "is_target": false,
+  "confidence": 0.9,
+  "reasoning": "Yellow fins and white bars under a ledge; snapper body plan.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-25.jpg"
+ },
+ "others/nassau-grouper-333639090.jpg": {
+  "species": "Nassau grouper",
+  "is_target": false,
+  "confidence": 0.88,
+  "reasoning": "Grouper with dark bars and pale blotches in strong blue cast; colour is unreliable here but the shape is clear.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-26.jpg"
+ },
+ "lionfish/red-lionfish-418853720.jpg": {
+  "species": "red lionfish",
+  "is_target": true,
+  "confidence": 0.96,
+  "reasoning": "Head-on lionfish with both pectoral fans fully spread and striped face.",
+  "truth": "target",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-27.jpg"
+ },
+ "others/longspine-squirrelfish-382120770.jpg": {
+  "species": "squirrelfish",
+  "is_target": false,
+  "confidence": 0.9,
+  "reasoning": "Red fish with a very large eye sheltering under a ledge; holocentrid, not Pterois.",
+  "truth": "other",
+  "model": "claude-opus-5 (Claude Code session, 2026-12-19)",
+  "blind_frame": "frame-28.jpg"
+ }
+}

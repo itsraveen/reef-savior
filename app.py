@@ -12,7 +12,7 @@ import streamlit as st
 import params as P
 from reef import Reef, HABITATS as HABITAT_ORDER
 from belief import Belief
-import live, render, explain, brain
+import live, render, explain, brain, identify
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -67,6 +67,14 @@ density = sb.slider("Lionfish density (per hectare)", 1, 40, 10,
 dives = sb.slider("Dives in the campaign", 1, 10, 6)
 seed = sb.number_input("Reef seed", 0, 9999, 7)
 speed = sb.select_slider("Playback", ["slow", "normal", "fast"], "normal")
+use_id = sb.checkbox("Identify before culling", True,
+    help="Send each camera frame to Claude and only act above the confidence "
+         "threshold. Turn off to see what a robot does with no check.")
+id_threshold = sb.slider("Confidence needed to act", 0.5, 0.95, 0.80, 0.05,
+    disabled=not use_id,
+    help="Below this the robot leaves the animal alone and flags the frame "
+         "for a human.")
+
 native_ratio = sb.slider("Confusable native fish per target", 0.0, 3.0, 1.5, 0.5,
     help="Scorpionfish, small grouper and similar: species a lionfish "
          "detector would plausibly flag. They compete for the robot's "
@@ -118,6 +126,9 @@ with tab_tech:
 with tab_method:
     st.markdown(explain.METHOD)
 
+IDENT = identify.make_identifier(seed=0, threshold=id_threshold) if use_id else None
+ID_METHOD = identify.cache_method()
+
 NAMES = ["Coverage sweep", "Human pilot", "Reef Savior"]
 CAPTIONS = ["autonomous, no prior knowledge",
             "structure-led, recalls about one dive back",
@@ -145,6 +156,18 @@ else:
     demo.warning("No habitat knowledge loaded. Press **Get habitat "
                  "knowledge** in the sidebar.")
 
+if use_id and IDENT is None:
+    demo.warning("Identification is on but no classified images were found. "
+                 "Run `python identify.py`, or untick it in the sidebar.")
+elif use_id and ID_METHOD:
+    with demo.expander(f"Species identification: {len(identify.load_cache())} "
+                       f"photographs, classified blind"):
+        st.markdown(f"**{ID_METHOD.get('classified_by','')}**")
+        st.caption(ID_METHOD.get("blind", ""))
+        st.caption(ID_METHOD.get("not_via_api", ""))
+        for c in ID_METHOD.get("caveats", []):
+            st.caption("- " + c)
+
 head = demo.columns(3)
 for col, name, cap in zip(head, NAMES, CAPTIONS):
     col.markdown(f'<div class="panel">{name}</div>'
@@ -155,8 +178,35 @@ for col, name, cap in zip(head, NAMES, CAPTIONS):
 screen = demo.empty()
 score_cols = demo.columns(3)
 score_slots = [c.empty() for c in score_cols]
+cam = demo.empty()
 status = demo.empty()
 chart = demo.empty()
+
+
+ACTION_STYLE = {"culled": ("#7affb4", "CULLED"),
+                "spared": ("#8fc7ff", "SPARED, not the target"),
+                "held":   ("#ffcf6b", "HELD for a human")}
+
+
+def draw_camera():
+    """Show the last frame Claude looked at and what it decided."""
+    if IDENT is None or IDENT.last is None:
+        return
+    r = IDENT.last
+    colour, verb = ACTION_STYLE[r["action"]]
+    c1, c2 = cam.container().columns([1, 3])
+    try:
+        c1.image(r["path"], use_container_width=True)
+    except Exception:
+        pass
+    c2.markdown(
+        f'<div style="font-size:0.72rem;letter-spacing:0.08em;color:#8b9bb4;">'
+        f'CAMERA FRAME</div>'
+        f'<div style="font-size:1.5rem;font-weight:700;">{r["species"]}</div>'
+        f'<div style="font-size:1.05rem;color:{colour};font-weight:600;">'
+        f'{r["confidence"]:.2f} confidence &nbsp;&middot;&nbsp; {verb}</div>'
+        f'<div style="font-size:0.84rem;color:#9fb0c6;margin-top:0.3rem;">'
+        f'{r["reasoning"]}</div>', unsafe_allow_html=True)
 
 go = sb.button("Run the campaign", type="primary", use_container_width=True)
 
@@ -201,6 +251,7 @@ if not go:
     runners[2].belief = Belief(runners[2].reef,
                                expected_fish=runners[2].reef.n_fish_initial,
                                priors=OCC)
+    runners[2].identify = IDENT
     draw(runners)
     scoreboard([0, 0, 0], False, runners)
     name = PRIORS["species"] if PRIORS else "target"
@@ -216,6 +267,7 @@ runners = [live.Runner(n, Reef(density_per_ha=density, seed=int(seed),
 runners[2].belief = Belief(runners[2].reef,
                            expected_fish=runners[2].reef.n_fish_initial,
                            priors=OCC)
+runners[2].identify = IDENT
 n_fish = runners[0].reef.n_fish_initial
 # A person remembers roughly their last dive, as regions rather than cells.
 # Unlimited recall would make the "pilot" better than our own system.
@@ -252,6 +304,7 @@ for dive in range(1, dives + 1):
         tick += 1
         if tick % FRAME_SKIP == 0 or not any(alive):
             draw(runners)
+            draw_camera()
             totals = [r.total + d for r, d in zip(runners, dive_caught)]
             scoreboard(totals, False, runners)
             left = max(P.BATTERY_MIN - t, 0)
