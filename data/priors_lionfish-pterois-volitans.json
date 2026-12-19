@@ -1,0 +1,37 @@
+{
+  "species": "lionfish (Pterois volitans)",
+  "habitats": {
+    "crevice": {
+      "weight": 9.0,
+      "why": "primary daytime refuge; high-relief shelter from light and current",
+      "confidence": "medium"
+    },
+    "overhang": {
+      "weight": 7.0,
+      "why": "ledges and undercuts are favoured resting sites",
+      "confidence": "medium"
+    },
+    "coral_head": {
+      "weight": 4.5,
+      "why": "structured relief used for ambush positions",
+      "confidence": "medium"
+    },
+    "rubble": {
+      "weight": 2.5,
+      "why": "some shelter value, lower relief than coral or crevices",
+      "confidence": "medium"
+    },
+    "seagrass": {
+      "weight": 1.2,
+      "why": "used in Florida but offers little vertical refuge",
+      "confidence": "medium"
+    },
+    "sand": {
+      "weight": 0.5,
+      "why": "open substrate, transit only, minimal shelter",
+      "confidence": "medium"
+    }
+  },
+  "caveat": "Relative weights are our own estimate consistent with published habitat-use descriptions, not values measured in any single study.",
+  "source": "hardcoded fallback, NOT model-generated; run brain.py with an API key to replace with a live result"
+}

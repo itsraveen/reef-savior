@@ -4,11 +4,11 @@ Autonomous search planning for invasive species culling robots.
 
 ## The problem
 
-Robots that kill invasive lionfish already exist — RSE's Guardian LF1 stuns them
+Robots that kill invasive lionfish already exist. RSE's Guardian LF1 stuns them
 with electrodes and vacuums them in. But it's a **human-piloted ROV**. An operator
 drives it by joystick through a camera feed. Early testing: **15 fish in 48 hours**.
 
-The killing works. The bottleneck is **search** — hunting across a reef hundreds of
+The killing works. The bottleneck is **search**: hunting across a reef hundreds of
 metres wide through a 10-metre window of underwater visibility, with no GPS.
 
 ## What this does
@@ -17,9 +17,9 @@ Gives the robot a brain that decides where to look.
 
 1. **Probability map** of the reef, built from habitat type
 2. **Planner** that maximises expected catch per minute of battery
-3. **Bayesian updating** after every scan — "glanced into a dark crevice and saw
+3. **Bayesian updating** after every scan. "Glanced into a dark crevice and saw
    nothing" is weak evidence, so that cell stays worth revisiting
-4. **Confidence-gated kills** — below threshold, it asks a human. One operator
+4. **Confidence-gated kills**: below threshold, it asks a human. One operator
    supervises ten robots instead of driving one
 
 ## Why it isn't an LLM wrapper
@@ -36,8 +36,8 @@ fish until Claude tells it.
 
 ## Data
 
-- **GBIF / USGS NAS** — 45,000+ georeferenced *Pterois volitans* sightings
-- **Allen Coral Atlas** — global benthic and geomorphic reef habitat, 5m resolution
+- **GBIF / USGS NAS**: 45,000+ georeferenced *Pterois volitans* sightings
+- **Allen Coral Atlas**: global benthic and geomorphic reef habitat, 5m resolution
 
 Fish placement is simulated for evaluation.
 
@@ -55,4 +55,4 @@ Put your key in `.env` as `ANTHROPIC_API_KEY=...`
 
 ## Built at
 
-Lighthouse × Two Percent hackathon, Boston, Dec 19–20 2026.
+Lighthouse × Two Percent hackathon, Boston, Dec 19-20 2026.

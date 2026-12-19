@@ -1,0 +1,289 @@
+"""Reef Savior -- live three-way race.
+
+Coverage sweep vs simulated human pilot vs our planner, on one identical
+reef with identical fish and identical camera physics. The only difference
+is how each one decides where to look.
+"""
+import time
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+import params as P
+from reef import Reef, HABITATS as HABITAT_ORDER
+from belief import Belief
+import live, render, explain, brain
+from dotenv import load_dotenv
+load_dotenv()
+
+st.set_page_config(page_title="Reef Savior", layout="wide")
+
+st.markdown("""
+<style>
+  .block-container {padding-top: 2rem; max-width: 1400px;}
+  h1 {font-size: 2.1rem; margin-bottom: 0.2rem;}
+  .sub {color: #8b9bb4; margin-bottom: 1.2rem; font-size: 0.95rem;}
+  .panel {text-align:center; font-weight:600; letter-spacing:0.04em;
+          font-size:0.8rem; color:#8b9bb4; text-transform:uppercase;}
+  .score {text-align:center; font-size:2.6rem; font-weight:700;
+          line-height:1.1;}
+  .win {color:#7affb4;}
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("# Reef Savior")
+st.markdown('<div class="sub">Autonomous search planning for invasive '
+            'species culling robots. Same reef, same fish, same camera. '
+            'Only the search strategy differs.</div>',
+            unsafe_allow_html=True)
+
+# ------------------------------------------------------------------ sidebar
+sb = st.sidebar
+sb.header("Target species")
+species = sb.text_input("Species", "lionfish (Pterois volitans)",
+                        label_visibility="collapsed")
+if sb.button("Get habitat knowledge", use_container_width=True):
+    with st.spinner(f"Reading the ecology literature on {species}..."):
+        rec = brain.get(species, refresh=True)
+    if rec is None:
+        sb.error("Could not reach the model. Add ANTHROPIC_API_KEY to a .env "
+                 "file in the project folder, or pick a species already "
+                 "cached in data/.")
+    else:
+        st.session_state["priors"] = rec
+
+if "priors" not in st.session_state:
+    cached = brain.get(species)
+    if cached:
+        st.session_state["priors"] = cached
+
+PRIORS = st.session_state.get("priors")
+OCC = brain.weights(PRIORS) if PRIORS else None
+
+sb.header("Dive parameters")
+density = sb.slider("Lionfish density (per hectare)", 1, 40, 10,
+                    help="Published range: 0-73/ha San Salvador, "
+                         "21/ha North Carolina, 100-390/ha New Providence")
+dives = sb.slider("Dives in the campaign", 1, 10, 6)
+seed = sb.number_input("Reef seed", 0, 9999, 7)
+speed = sb.select_slider("Playback", ["slow", "normal", "fast"], "normal")
+native_ratio = sb.slider("Confusable native fish per target", 0.0, 3.0, 1.5, 0.5,
+    help="Scorpionfish, small grouper and similar: species a lionfish "
+         "detector would plausibly flag. They compete for the robot's "
+         "10-fish capacity. Set to 0 to remove them. ASSUMPTION.")
+
+CONTRASTS = {
+    "Strong - crevices 6%, sand 98%": 0.95,
+    "Moderate - crevices 26%, sand 85%": 0.70,
+    "Weak - crevices 39%, sand 64%": 0.40,
+    "None - 49% everywhere": 0.00,
+}
+contrast_label = sb.selectbox(
+    "How much does structure hide fish?", list(CONTRASTS), index=0,
+    help="The published 15.9% detection rate is a reef-wide average. How it "
+         "splits across habitats is our assumption, so you can change it. "
+         "Every setting still averages 15.9%.")
+contrast = CONTRASTS[contrast_label]
+
+map_mode = sb.radio(
+    "Right panel shows", ["What it has learned", "What it believes"],
+    index=0, horizontal=False,
+    help="'Learned' starts blank and fills in as the robot searches: blue "
+         "where it has cleared ground, orange where it now expects fish. "
+         "'Believes' shows the raw map, which starts out as a recolour of "
+         "the habitat.")
+MAP_MODE = "learned" if map_mode.startswith("What it has") else "belief"
+
+show_fish = sb.checkbox("Show fish positions", True,
+                        help="The robots can't see these -- it just shows "
+                             "what each one is walking past")
+sb.markdown("---")
+sb.caption(f"Detection calibrated to {P.DETECTION_OVERALL:.1%} "
+           "(Wassermann et al. 2015). Battery "
+           f"{P.BATTERY_MIN:.0f} min, capacity {P.CAPACITY} fish, "
+           f"{P.VIS_RADIUS_M:.0f} m visibility. See params.py for sources.")
+
+FRAME_SKIP = {"slow": 1, "normal": 3, "fast": 6}[speed]
+PAUSE = {"slow": 0.05, "normal": 0.012, "fast": 0.0}[speed]
+
+tab_demo, tab_how, tab_tech, tab_method = st.tabs(
+    ["Live demo", "How it works", "Technical", "Method & sources"])
+
+with tab_how:
+    st.markdown(explain.HOW_IT_WORKS)
+
+with tab_tech:
+    st.markdown(explain.TECHNICAL)
+
+with tab_method:
+    st.markdown(explain.METHOD)
+
+NAMES = ["Coverage sweep", "Human pilot", "Reef Savior"]
+CAPTIONS = ["autonomous, no prior knowledge",
+            "structure-led, recalls about one dive back",
+            "belief map + Bayesian updates"]
+
+# ------------------------------------------------------------------- layout
+demo = tab_demo
+
+if PRIORS:
+    with demo.expander(
+            f"Habitat knowledge for {PRIORS['species']}"
+            + ("  (hardcoded fallback, not model-generated)"
+               if PRIORS.get("source") else "  (generated by Claude)"),
+            expanded=False):
+        rows = []
+        for h in HABITAT_ORDER:
+            d = PRIORS["habitats"][h]
+            rows.append({"habitat": h, "weight": d["weight"],
+                         "confidence": d["confidence"], "why": d["why"]})
+        st.dataframe(pd.DataFrame(rows), hide_index=True,
+                     use_container_width=True)
+        if PRIORS.get("caveat"):
+            st.caption("Caveat from the model: " + PRIORS["caveat"])
+else:
+    demo.warning("No habitat knowledge loaded. Press **Get habitat "
+                 "knowledge** in the sidebar.")
+
+head = demo.columns(3)
+for col, name, cap in zip(head, NAMES, CAPTIONS):
+    col.markdown(f'<div class="panel">{name}</div>'
+                 f'<div class="panel" style="font-weight:400;'
+                 f'text-transform:none;font-size:0.72rem;">{cap}</div>',
+                 unsafe_allow_html=True)
+
+screen = demo.empty()
+score_cols = demo.columns(3)
+score_slots = [c.empty() for c in score_cols]
+status = demo.empty()
+chart = demo.empty()
+
+go = sb.button("Run the campaign", type="primary", use_container_width=True)
+
+
+def scoreboard(totals, finished, runners=None):
+    best = max(totals) if finished else None
+    for i, (slot, name, v) in enumerate(zip(score_slots, NAMES, totals)):
+        cls = "score win" if (best and v == best and totals.count(best) == 1) else "score"
+        sub = ""
+        if runners:
+            r = runners[i]
+            bits = []
+            if r.natives:
+                bits.append(f"{r.natives} native fish killed")
+            if r.held:
+                bits.append(f"{r.held} held for review")
+            if not bits:
+                bits.append("no native fish killed")
+            sub = ('<div style="text-align:center;font-size:0.78rem;'
+                   'color:#8b9bb4;margin-top:-0.4rem;">'
+                   + " &middot; ".join(bits) + "</div>")
+        slot.markdown(f'<div class="{cls}">{v}</div>{sub}',
+                      unsafe_allow_html=True)
+
+
+def draw(runners):
+    frames = [render.frame(r.reef, r.path, r.pos,
+                           belief=r.belief, caught_cells=r.caught_cells,
+                           show_fish=show_fish, scale=6, mode=MAP_MODE)
+              for r in runners]
+    screen.image(render.strip(frames), use_container_width=True)
+
+
+if not go:
+    r = Reef(density_per_ha=density, seed=int(seed),
+             contrast=contrast, occupancy=OCC,
+             native_ratio=native_ratio)
+    runners = [live.Runner(n, Reef(density_per_ha=density, seed=int(seed),
+                                   contrast=contrast, occupancy=OCC,
+                                   native_ratio=native_ratio))
+               for n in NAMES]
+    runners[2].belief = Belief(runners[2].reef,
+                               expected_fish=runners[2].reef.n_fish_initial,
+                               priors=OCC)
+    draw(runners)
+    scoreboard([0, 0, 0], False, runners)
+    name = PRIORS["species"] if PRIORS else "target"
+    status.info(f"{r.n_fish_initial} {name} on a {r.area_ha:.0f} hectare reef. "
+                f"Press **Run the campaign** to start.")
+    st.stop()
+
+# --------------------------------------------------------------------- race
+runners = [live.Runner(n, Reef(density_per_ha=density, seed=int(seed),
+                               contrast=contrast, occupancy=OCC,
+                               native_ratio=native_ratio))
+           for n in NAMES]
+runners[2].belief = Belief(runners[2].reef,
+                           expected_fish=runners[2].reef.n_fish_initial,
+                           priors=OCC)
+n_fish = runners[0].reef.n_fish_initial
+# A person remembers roughly their last dive, as regions rather than cells.
+# Unlimited recall would make the "pilot" better than our own system.
+# See pilot_sensitivity.py for how much this assumption is worth.
+PILOT_RECALL = 240          # cells, about one dive's path
+pilot_memory = set()
+history = []
+
+for dive in range(1, dives + 1):
+    for r in runners:
+        r.pos = (2, 2)
+        r.path = [r.pos]
+    gens = [live.sweep_dive(runners[0], seed * 10 + dive),
+            live.pilot_dive(runners[1], seed * 10 + dive, pilot_memory,
+                            appeal_weights=OCC),
+            live.savior_dive(runners[2], seed * 10 + dive)]
+
+    alive = [True, True, True]
+    dive_caught = [0, 0, 0]
+    t = 0.0
+    tick = 0
+
+    while any(alive):
+        for i, g in enumerate(gens):
+            if not alive[i]:
+                continue
+            try:
+                t_i, c_i = next(g)
+                dive_caught[i] = c_i
+                t = max(t, t_i)
+            except StopIteration:
+                alive[i] = False
+
+        tick += 1
+        if tick % FRAME_SKIP == 0 or not any(alive):
+            draw(runners)
+            totals = [r.total + d for r, d in zip(runners, dive_caught)]
+            scoreboard(totals, False, runners)
+            left = max(P.BATTERY_MIN - t, 0)
+            bar = "█" * int(20 * left / P.BATTERY_MIN)
+            status.markdown(
+                f"**Dive {dive} of {dives}** &nbsp;&nbsp; battery "
+                f"`{bar:<20}` {left:4.1f} min &nbsp;&nbsp; "
+                f"{len(runners[0].reef.fish)} / {n_fish} fish still on the reef"
+            )
+            if PAUSE:
+                time.sleep(PAUSE)
+
+    # fade the pilot's memory down to roughly one dive's worth
+    if len(pilot_memory) > PILOT_RECALL:
+        keep = list(runners[1].path)[-PILOT_RECALL:]
+        pilot_memory = set(keep)
+
+    for r, c in zip(runners, dive_caught):
+        r.total += c
+        r.per_dive.append(c)
+
+    history.append({"dive": dive, **{n: r.total for n, r in zip(NAMES, runners)}})
+    chart.line_chart(pd.DataFrame(history).set_index("dive"),
+                     height=240, color=["#8b9bb4", "#ffb84d", "#7affb4"])
+
+totals = [r.total for r in runners]
+scoreboard(totals, True, runners)
+ours, sweep, pilot = totals[2], totals[0], totals[1]
+nat = [r.natives for r in runners]
+status.success(
+    f"**{ours} lionfish removed** over {dives} dives: "
+    f"{ours/max(sweep,1):.1f}x the coverage sweep ({sweep}), "
+    f"{ours/max(pilot,1):.1f}x the human pilot ({pilot}). "
+    f"Native fish killed: {nat[0]} sweep, {nat[1]} pilot, {nat[2]} ours."
+)
