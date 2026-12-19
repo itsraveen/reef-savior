@@ -153,10 +153,15 @@
   .ctablock h2{color:#fff;margin-bottom:.7rem}
   .ctablock p{color:#a9c6cd;max-width:44ch;margin:0 auto 1.9rem}
 
-  .team{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;
-    margin-top:2.6rem;max-width:780px}
+  .team{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;
+    margin:2.8rem auto 0;max-width:760px}
+  .teamhead{text-align:center}
   @media(max-width:700px){.team{grid-template-columns:1fr;max-width:300px}}
-  .member{text-align:center}
+  .member{text-align:center;text-decoration:none;display:block}
+  .member img{transition:transform .18s ease, box-shadow .18s ease}
+  .member:hover img{transform:translateY(-3px);
+    box-shadow:0 8px 22px rgba(16,48,58,.22)}
+  .member:hover .nm{color:var(--coral)}
   .member img{width:132px;height:132px;border-radius:50%;object-fit:cover;
     display:block;margin:0 auto .95rem;border:4px solid var(--paper);
     box-shadow:0 2px 14px rgba(16,48,58,.13)}
@@ -380,18 +385,22 @@
 
 <section class="band-sand">
   <div class="wrap">
-    <span class="badge badge-sand">The team</span>
-    <h2>Built in 24 hours by three people</h2>
-    <div class="team">
-      <div class="member"><img src="team/siddharth.jpg" alt="Siddharth Bhalla">
-        <div class="nm">Siddharth Bhalla</div><div class="rl">Role to confirm</div></div>
-      <div class="member"><img src="team/michael.jpg" alt="Michael Huang">
-        <div class="nm">Michael Huang</div><div class="rl">Role to confirm</div></div>
-      <div class="member"><img src="team/raveen.jpg" alt="Raveen Prabhu">
-        <div class="nm">Raveen Prabhu</div><div class="rl">Simulation and web app</div></div>
+    <div class="teamhead">
+      <span class="badge badge-sand">The team</span>
+      <h2>Built in 24 hours by three people</h2>
     </div>
-  </div>
-</section>
+    <div class="team">
+      <a class="member" href="https://www.linkedin.com/in/siddharth-bhalla/" target="_blank" rel="noopener">
+        <img src="team/siddharth.jpg" alt="Siddharth Bhalla">
+        <div class="nm">Siddharth Bhalla</div><div class="rl">Role to confirm</div></a>
+      <a class="member" href="https://www.linkedin.com/in/raveenprabhu/" target="_blank" rel="noopener">
+        <img src="team/raveen.jpg" alt="Raveen Prabhu">
+        <div class="nm">Raveen Prabhu</div><div class="rl">Simulation and web app</div></a>
+      <a class="member" href="https://www.linkedin.com/in/michaelhuanghgy/" target="_blank" rel="noopener">
+        <img src="team/michael.jpg" alt="Michael Huang">
+        <div class="nm">Michael Huang</div><div class="rl">Role to confirm</div></a>
+    </div>
+  </section>
 
 <div class="wrap">
   <div class="ctablock">
