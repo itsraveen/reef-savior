@@ -712,6 +712,35 @@ over that period.
 **Suppression that barely keeps pace is money spent standing still**, and that
 is a sharper argument than any efficiency ratio.
 
+## Does it scale with more robots? No, and that is the useful part
+
+We expected our advantage to grow with fleet size, because our robots share a
+belief map and hand-flown ones cannot. We measured it instead of asserting it,
+and we were wrong.
+
+| robots on one reef | coverage sweep | human operators | Reef Savior | ours per robot | ours vs operators |
+|---|---|---|---|---|---|
+| 1 | 33.8 | 32.8 | 49.3 | 49.3 | 1.51x |
+| 2 | 63.5 | 58.5 | 76.5 | 38.2 | 1.31x |
+| 3 | 71.9 | 74.6 | 89.5 | 29.8 | 1.20x |
+| 5 | 77.4 | 92.7 | 103.2 | 20.6 | 1.11x |
+
+**Our advantage falls from 1.51x to 1.11x.** The reef runs out. Five robots
+over six dives is thirty dives on a reef holding about 120 fish including new
+arrivals, and at that point any strategy finds most of them. Knowing where to
+look only pays while fish are scarce relative to the effort being spent.
+
+The deployment conclusion falls straight out, and it is worth more than the
+ratio would have been: **do not put five robots on one reef, put one robot on
+five reefs.** Boat-days are the scarce resource and concentrating them
+destroys the advantage you are paying for.
+
+It also means the honest product is not only a robot brain. It is **a
+planning tool for whoever owns the reefs**: how many robots, how often, which
+sites, and when to stop working one and move to the next. Every assumption in
+this simulation is a dial a reef manager would want to turn before committing
+a season's budget.
+
 ## How it scales
 
 The unit economics improve in two directions that compound.

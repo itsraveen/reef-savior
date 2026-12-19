@@ -6,7 +6,7 @@ from params import (BATTERY_MIN, CAPACITY, MOVE_MIN_PER_CELL, SCAN_MIN,
 
 
 def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
-             seed=None):
+             seed=None, band=None):
     """seed shifts the sweep offset, so repeat dives cover fresh ground --
     otherwise the baseline would just re-run an identical path."""
     n = reef.n
@@ -18,7 +18,9 @@ def run_dive(reef, start=None, battery=BATTERY_MIN, capacity=CAPACITY,
     pos = start or (VIS_RADIUS, VIS_RADIUS)
     path = [pos]
 
-    rows = list(range(VIS_RADIUS + offset, n - VIS_RADIUS, spacing))
+    lo, hi = band if band else (0, n)
+    rows = list(range(max(lo, VIS_RADIUS) + offset, min(hi, n - VIS_RADIUS),
+                      spacing))
     if seed is not None and rng.random() < 0.5:
         rows.reverse()
     for i, r in enumerate(rows):

@@ -13,7 +13,7 @@ import streamlit as st
 import params as P
 from reef import Reef, HABITATS as HABITAT_ORDER
 from belief import Belief
-import live, render, explain, brain, identify, pilot, benchmark
+import live, render, explain, brain, identify, pilot, benchmark, fleet
 import economics as E
 import planner as planner_mod, baseline as baseline_mod
 from dotenv import load_dotenv
@@ -76,6 +76,11 @@ with sb.expander("Assumptions"):
              "it splits across habitats is our assumption. Every setting here "
              "still averages 15.9%.")
     contrast = CONTRASTS[contrast_label]
+    st.markdown("**Fleet**")
+    n_robots = st.slider("Robots working the reef", 1, 5, 1,
+        help="How many robots on this one reef. Results are precomputed; "
+             "the live race above always shows a single robot each.")
+
     st.markdown("**Economics**")
     vessel_day = st.number_input("Vessel and crew, per day (USD)", 200, 5000,
         int(E.VESSEL_DAY_USD), 100,
@@ -427,6 +432,46 @@ econ.markdown(
 econ.caption("Prices: $5.25/lb to the diver (Guy Harvey Magazine; AP 2018), "
              "about 1 lb per fish. Vessel day rate and robots per operator "
              "are assumptions, both adjustable in the sidebar.")
+
+# ----------------------------------------------------- more than one robot
+FL = fleet.load()
+if FL:
+    fl = demo.container()
+    fl.markdown("#### What if you send more than one robot?")
+    frows = {r["robots"]: r for r in FL["rows"]}
+    cur = frows.get(n_robots, FL["rows"][0])
+    tbl = pd.DataFrame([{
+        "robots on the reef": r["robots"],
+        "coverage sweep": round(r["sweep"], 1),
+        "human operators": round(r["operator"], 1),
+        "Reef Savior": round(r["ours"], 1),
+        "ours per robot": round(r["ours"] / r["robots"], 1),
+        "ours vs operators": f"{r['ours'] / max(r['operator'], 1e-9):.2f}x",
+    } for r in FL["rows"]])
+    fl.dataframe(tbl.style.apply(
+        lambda row: ["background-color: rgba(122,255,180,0.18)"
+                     if row["robots on the reef"] == n_robots else ""
+                     for _ in row], axis=1),
+        hide_index=True, use_container_width=True)
+    fl.markdown(
+        f"At **{n_robots} robot{'s' if n_robots > 1 else ''}** we remove "
+        f"**{cur['ours']:.0f}** lionfish against **{cur['operator']:.0f}** for "
+        f"the same number of hand-flown robots, which is "
+        f"**{cur['ours'] / max(cur['operator'], 1e-9):.2f}x**. Note what "
+        f"happens down the table: **our advantage shrinks as the fleet "
+        f"grows**, from 1.51x with one robot to 1.11x with five.\n\n"
+        f"That is not a flaw in the planner, it is the reef running out. "
+        f"Five robots over six dives is thirty dives on a reef holding about "
+        f"120 fish, and at that point any strategy finds most of them. "
+        f"**Knowing where to look only pays while fish are scarce relative "
+        f"to the effort you are spending.**\n\n"
+        f"The deployment conclusion falls straight out: **do not put five "
+        f"robots on one reef, put one robot on five reefs.** Boat-days are "
+        f"the scarce resource, and concentrating them destroys the advantage "
+        f"you are paying for.")
+    fl.caption(f"Precomputed over {FL['reefs']} reefs, {FL['dives']} dives, "
+               f"from fleet.py --cache. Operators are one pilot per robot "
+               f"with no shared memory; our robots share one belief map.")
 
 # ------------------------------------------------- one run is not evidence
 BM = benchmark.load()

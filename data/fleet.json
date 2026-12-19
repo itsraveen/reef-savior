@@ -1,0 +1,62 @@
+{
+ "reefs": 12,
+ "dives": 6,
+ "density": 10.0,
+ "rows": [
+  {
+   "robots": 1,
+   "sweep": 33.833333333333336,
+   "operator": 32.75,
+   "ours": 49.333333333333336,
+   "sweep_natives": 46.25,
+   "operator_natives": 2.25,
+   "ours_natives": 0.16666666666666666,
+   "left_ours": 70.66666666666667,
+   "left_operator": 87.25
+  },
+  {
+   "robots": 2,
+   "sweep": 63.5,
+   "operator": 58.5,
+   "ours": 76.5,
+   "sweep_natives": 81.0,
+   "operator_natives": 3.6666666666666665,
+   "ours_natives": 0.5833333333333334,
+   "left_ours": 43.5,
+   "left_operator": 61.5
+  },
+  {
+   "robots": 3,
+   "sweep": 71.91666666666667,
+   "operator": 74.58333333333333,
+   "ours": 89.5,
+   "sweep_natives": 97.33333333333333,
+   "operator_natives": 7.583333333333333,
+   "ours_natives": 0.9166666666666666,
+   "left_ours": 30.5,
+   "left_operator": 45.416666666666664
+  },
+  {
+   "robots": 4,
+   "sweep": 77.25,
+   "operator": 85.08333333333333,
+   "ours": 99.75,
+   "sweep_natives": 100.08333333333333,
+   "operator_natives": 8.416666666666666,
+   "ours_natives": 1.25,
+   "left_ours": 20.25,
+   "left_operator": 34.916666666666664
+  },
+  {
+   "robots": 5,
+   "sweep": 77.41666666666667,
+   "operator": 92.66666666666667,
+   "ours": 103.16666666666667,
+   "sweep_natives": 102.5,
+   "operator_natives": 10.833333333333334,
+   "ours_natives": 1.8333333333333333,
+   "left_ours": 16.833333333333332,
+   "left_operator": 27.333333333333332
+  }
+ ]
+}
