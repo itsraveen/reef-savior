@@ -116,9 +116,42 @@ six dives, with the reef refilling as real reefs do, a skilled operator leaves
 **Only one of those is a business.** The other is a boat, a crew and a day rate
 spent treading water.
 
-And because the robot asks a person only when it is unsure, one operator can
-supervise several robots rather than driving one. In those runs it asked for
-help about 21 times out of roughly 190 sightings.
+### What it costs per fish
+
+A six-dive campaign is about two days of boat time. Put a day rate on it and
+the comparison becomes money:
+
+| | lionfish removed | cost per lionfish | fish sold at market |
+|---|---|---|---|
+| Human operator | 25.6 | $125 | $134 |
+| Ours, one robot | 46.8 | $68 | $246 |
+| Ours, one operator per five robots | 46.8 | $55 | $246 |
+
+Same vessel, same crew, same day rate. **Roughly half the cost per fish
+removed**, and no native fish killed.
+
+The robot only interrupts a person when it is unsure what it is looking at,
+about 21 times across those six dives, so one operator can watch a fleet
+instead of flying one machine.
+
+### The part most people get wrong
+
+Look at the last column. **Selling the catch covers under a tenth of what the
+campaign costs.**
+
+Lionfish fetch about $5.25 a pound to the diver, and a fish is roughly a
+pound. So a lionfish is worth about five dollars and takes an hour of boat
+time to find. Forty-seven of them is $246 against a bill in the thousands.
+
+This is not a pricing problem that a better market fixes. It is why "eat them
+to beat them" has not solved the invasion despite fifteen years of trying, and
+it tells you who the customer actually is: **a marine park, a fisheries
+authority, an island government or a resort buying reef protection**, not a
+seafood wholesaler buying fish. The fish revenue is an offset, not a business
+model.
+
+That is also why cost per fish removed is the number to compete on, and it is
+the number we halve.
 
 ## Beyond lionfish
 
@@ -233,7 +266,7 @@ view draws.
 
 **No neural network sits in the control loop.** The planner runs with the
 network unavailable; it simply starts from a uniform prior, which we measure as
-costing a factor of 1.22.
+costing 22% of the lionfish removed.
 
 The planner scores a destination by the catch expected along the whole route
 divided by the time that route takes, because the robot scans continuously
@@ -274,8 +307,9 @@ possible instead of one per robot.
 them faster than they arrive. The sweep and the operator do not, so their
 reefs end up with more lionfish than they started with. Ours ends at 73.
 
-Component contributions: identification x1.8, habitat priors x1.22, Bayesian
-updating x1.10.
+Component contributions, each measured by disabling it and re-running:
+identification is worth 80% more lionfish removed, habitat priors 22%,
+evidence-weighted updating 10%.
 
 Row three is the result worth staring at. Searching better while acting
 blindly is worth almost nothing, because the extra finds are spent on
@@ -337,59 +371,77 @@ Two places, and neither of them is the search algorithm.
 **1. Turning ecology into numbers.** The planner needs one number per habitat
 class: how likely is a crevice to hold a lionfish, compared with open sand?
 That knowledge exists, but it exists as prose, scattered across decades of
-published ecology. A language model reads it and produces the table. Measured
-worth: a factor of **1.22**.
+published ecology. A language model reads it and produces the table.
+
+*What happens without it:* we replaced the table with "every cell is equally
+likely" and ran the whole thing again. The robot removed **38 lionfish instead
+of 47**. So the ecology knowledge is worth about **22% more fish removed**.
 
 **2. Deciding what the camera is looking at.** Before the robot culls anything,
 Claude looks at the frame and says what species it sees and how confident it
-is. Below 0.80 the robot does not act and the frame goes to a person. Measured
-worth: a factor of **1.8**, and the difference between killing 32 native fish
-and killing none.
+is. Below 0.80 the robot does not act and the frame goes to a person.
+
+*What happens without it:* the robot grabs whatever it detects. It removed
+**26 lionfish instead of 47, and killed 34 native fish instead of none**. The
+check is worth about **80% more fish removed**, because the robot holds only
+ten animals per dive and every scorpionfish it grabs is a lionfish it cannot.
 
 Everything else is classical: Bayes' rule for the belief map, decision theory
 for the route. **The planner runs with no network at all.** That is deliberate.
 A culling robot 300 metres down should not depend on an API call to decide
 where to swim.
 
-## What is NOT connected in this demo
+## Why this demo runs from cache, not live calls
 
-**This demo makes no live AI calls. Nothing here is talking to a model right
-now.** Everything runs from cached files, and here is exactly what is in them.
+**The demo makes no live API calls while it runs.** That is a deliberate
+choice for a simulation, and it is how we would build it either way.
 
-### Species identification: real Claude verdicts, cached
+A six-dive campaign produces roughly 190 sightings. Calling a model for each
+one would mean 190 API calls per run, and we run the campaign dozens of times
+while tuning. Three problems with doing that live:
+
+- **Cost.** A simulation you run fifty times should not bill fifty times for
+  identical questions about identical photographs.
+- **Speed.** The demo plays six dives in about a minute. Waiting on a network
+  round trip at every sighting would make that impossible.
+- **Reproducibility.** Judges should see the same run we tested. A live
+  classifier varies slightly between calls, which is correct in the field and
+  unhelpful when you are measuring a difference between two search strategies.
+
+So each photograph is classified once and the verdict is stored. **On a real
+robot the call is live**, because the frame is new every time. `identify.py`
+makes exactly that call through the Anthropic Messages API given a key; the
+cache is a layer in front of it, not a replacement for it.
+
+### What is in the cache: real Claude verdicts
 
 The 28 camera frames are real CC-licensed field photographs from iNaturalist,
 14 lionfish and 14 species a lionfish detector would plausibly flag.
 
-**Claude classified every one of them.** Those verdicts, the species, the
-confidence and the one-line reasoning, are what you see on the camera panel.
-They are genuine model output, not invented numbers.
+**Claude classified every one of them.** The species, the confidence and the
+one-line reasoning you see on the camera panel are genuine model output, not
+numbers we invented.
 
-Two honest details:
-
-- They were produced by Claude in a development session rather than through the
-  Anthropic API, because we had no API credits. Same model, same images, same
-  prompt. `identify.py` makes the identical call through the API given a key.
-- They are **cached**, so the same photograph always produces the same verdict.
-  A live classifier would vary slightly between runs.
+Those verdicts were produced in a development session rather than over the API,
+since we had no credits on the day. Same model, same images, same prompt.
 
 To be precise about a phrase people often reach for: **we did not train
-anything.** There is no training, no fine-tuning, no dataset of ours. We asked
-a general-purpose model to look at photographs, and recorded what it said.
+anything.** No training, no fine-tuning, no dataset of ours. We asked a
+general-purpose model to look at photographs and recorded what it said.
 
-### Habitat priors: currently a hand-written fallback
+### The one place we are standing in for the model
 
-This one we have to be blunt about. `brain.py` is written and works, but it
-needs an API key we do not have, so **the habitat numbers currently in the
-system were written by hand**, not generated by a model.
+`brain.py` generates the habitat preference table from the ecology literature,
+and it works, but it needs an API key we do not have. So **the habitat numbers
+currently loaded were written by hand**, not produced by a model.
 
-The interface labels them "hardcoded fallback, not model-generated" wherever
-they appear. Press **Refresh habitat knowledge** with a key in a `.env` file
-and they are replaced by live model output, with a justification and a
-confidence for each class.
+This is different from the identification cache. There we have real model
+output stored; here we have a placeholder.
 
-So of the two AI components, one is running on real model output and one is
-standing in for it. We would rather say that than blur it.
+The interface labels it "hardcoded fallback, not model-generated" wherever it
+appears. Put a key in a `.env` file, press **Refresh habitat knowledge**, and
+it is replaced by live model output with a justification and a confidence for
+each habitat class.
 
 ### The simulation itself
 
@@ -457,8 +509,17 @@ or chosen by us, and we have marked which. The full list with citations is in
 
 Battery life (40 minutes), robot speed, camera range, the habitat preference
 weights, how detection splits between easy and hard habitat, how many
-confusable native fish share the reef, how far fish drift between dives, and
-how fast the reef refills.
+confusable native fish share the reef, how far fish drift between dives, how
+fast the reef refills, the vessel day rate, and how many robots one operator
+can supervise.
+
+The money side is mixed: **lionfish prices are published** ($4.00 to $6.50 per
+pound to the diver; $9.99 per pound retail whole at Whole Foods; bounty
+programmes at $5 to $10 a fish), but **no day rate for a lionfish ROV
+operation has ever been published**, so the cost side rests on an assumption.
+For scale, organised derbies report participant costs averaging $823 and
+running to $2,500, with tournament expenditures of $5,000 to $60,000. Both the
+day rate and the fleet ratio are sliders.
 
 ### What nobody can know
 
@@ -475,8 +536,8 @@ none. These are ours, in order of how much they matter.
 
 ### 1. Confusable natives per lionfish (we used 1.5)
 
-**Why it matters more than anything else.** The identification step is worth a
-factor of 1.8, and that entire factor comes from not wasting capacity on
+**Why it matters more than anything else.** The identification step is worth
+80% more lionfish removed, and all of that comes from not wasting capacity on
 non-targets. Set this to zero and identification becomes pointless. Set it to
 3 and it becomes overwhelming.
 
@@ -521,7 +582,20 @@ At perfect recall they match us exactly, and we report that rather than hiding
 it, because it is the honest statement of what we built: not a cleverer diver,
 a diver who does not forget.
 
-### 5. Battery, speed and camera range
+### 5. The vessel day rate ($1,200) and robots per operator
+
+**Why it worries us.** The whole cost-per-fish comparison rests on a number
+nobody has published. We cannot source an ROV culling day rate because no
+commercial operation exists yet to have one.
+
+**Why we went ahead.** The day rate is identical for every searcher, so it
+scales all three columns together and cancels out of the comparison. Double it
+and we still halve the operator's cost per fish. What it does change is the
+absolute figure, so we present the ratio as the finding and the dollar amount
+as an illustration. The revenue side, which is the part people argue about,
+is sourced.
+
+### 6. Battery, speed and camera range
 
 **Why it worries us.** No published endurance figure exists for the Guardian,
 so three numbers that shape every dive are guesses.

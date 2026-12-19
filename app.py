@@ -12,7 +12,7 @@ import streamlit as st
 import params as P
 from reef import Reef, HABITATS as HABITAT_ORDER
 from belief import Belief
-import live, render, explain, brain, identify
+import live, render, explain, brain, identify, economics as E
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -73,6 +73,17 @@ with sb.expander("Assumptions"):
              "it splits across habitats is our assumption. Every setting here "
              "still averages 15.9%.")
     contrast = CONTRASTS[contrast_label]
+    st.markdown("**Economics**")
+    vessel_day = st.number_input("Vessel and crew, per day (USD)", 200, 5000,
+        int(E.VESSEL_DAY_USD), 100,
+        help="No published day rate exists for a lionfish ROV operation. "
+             "For scale, organised derbies report participant costs averaging "
+             "$823 and running to $2,500. ASSUMPTION.")
+    robots_per_op = st.slider("Robots per operator", 1, 8, 1,
+        help="The existing robot is flown by hand, so one operator is "
+             "occupied by one robot. Ours only interrupts a person when it "
+             "is unsure what it is looking at.")
+
     st.markdown("**Between dives**")
     drift = st.slider("Fish movement (cells, std dev)", 0.0, 6.0, 2.0, 0.5,
         help="Lionfish have small home ranges and high site fidelity, so they "
@@ -361,3 +372,39 @@ if recruit > 0:
         msg += ("  Only ours drove the population below where it started; "
                 "the others removed fish more slowly than the reef refilled.")
 status.success(msg)
+
+# ------------------------------------------------------------- economics
+econ = demo.container()
+econ.markdown("#### What the campaign cost, and what it was worth")
+rows = []
+for i, nm in enumerate(NAMES):
+    rpo = robots_per_op if i == 2 else 1
+    s = E.summary(totals[i], dives, rpo, vessel=float(vessel_day))
+    rows.append({
+        "": nm,
+        "lionfish removed": totals[i],
+        "cost of the campaign": f"${s['cost']:,.0f}",
+        "cost per lionfish": f"${s['cost_per_fish']:,.2f}",
+        "fish sold at market": f"${s['revenue']:,.0f}",
+        "share of cost covered": f"{s['revenue_covers']:.0%}",
+    })
+econ.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+
+best, worst = rows[2], rows[1]
+saving = (E.summary(totals[1], dives, 1, vessel=float(vessel_day))["cost_per_fish"]
+          - E.summary(totals[2], dives, robots_per_op,
+                      vessel=float(vessel_day))["cost_per_fish"])
+econ.markdown(
+    f"**{best['cost per lionfish']} per lionfish removed, against "
+    f"{worst['cost per lionfish']} for the operator.** Same boat, same day "
+    f"rate, roughly half the cost per fish, and no native fish killed.\n\n"
+    f"Note the last column. **Selling the catch covers only "
+    f"{best['share of cost covered']} of what the campaign costs.** At $5.25 "
+    f"a pound to the diver, a lionfish is worth about five dollars and takes "
+    f"an hour of boat time to find. This is why the market-based approach has "
+    f"not solved the invasion, and why the customer here is a marine park, a "
+    f"government or a resort buying reef protection, not a fish wholesaler."
+)
+econ.caption("Prices: $5.25/lb to the diver (Guy Harvey Magazine; AP 2018), "
+             "about 1 lb per fish. Vessel day rate and robots per operator "
+             "are assumptions, both adjustable in the sidebar.")
