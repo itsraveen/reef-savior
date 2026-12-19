@@ -56,3 +56,36 @@ Put your key in `.env` as `ANTHROPIC_API_KEY=...`
 ## Built at
 
 Lighthouse × Two Percent hackathon, Boston, Dec 19-20 2026.
+
+## Running it
+
+```bash
+uv venv --python 3.12 && source .venv/bin/activate
+uv pip install -r requirements.txt
+streamlit run app.py
+```
+
+Everything runs from cached data, so no API key is needed. With one in a
+`.env` file, `brain.py` fetches habitat priors live and `identify.py`
+classifies images through the Anthropic API instead of using the cache.
+
+Useful scripts:
+
+```
+python run_compare.py        the headline comparison and ablations
+python benchmark.py          all 40 reefs, cached for the interface
+python dynamics_test.py      does the advantage survive fish movement
+python contrast_test.py      does it survive a flatter detection model
+python surface_test.py       how surfacing cost changes identification value
+python pilot_sensitivity.py  how much the operator's memory matters
+python identify.py --report  blind classification scorecard
+python seeds.py              which reefs are representative
+```
+
+## Photographs
+
+The 28 camera frames in `data/images/` are field photographs from
+iNaturalist, redistributed under their original licences: 19 CC BY, 4
+CC BY-SA, 5 released with no rights reserved. Photographer credit, the
+original observation URL and the licence for every image are in
+`data/images/photo-credits.csv`.
