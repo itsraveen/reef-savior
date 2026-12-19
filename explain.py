@@ -116,42 +116,13 @@ six dives, with the reef refilling as real reefs do, a skilled operator leaves
 **Only one of those is a business.** The other is a boat, a crew and a day rate
 spent treading water.
 
-### What it costs per fish
-
-A six-dive campaign is about two days of boat time. Put a day rate on it and
-the comparison becomes money:
-
-| | lionfish removed | cost per lionfish | fish sold at market |
-|---|---|---|---|
-| Human operator | 25.6 | $125 | $134 |
-| Ours, one robot | 46.8 | $68 | $246 |
-| Ours, one operator per five robots | 46.8 | $55 | $246 |
-
-Same vessel, same crew, same day rate. **Roughly half the cost per fish
-removed**, and no native fish killed.
-
 The robot only interrupts a person when it is unsure what it is looking at,
-about 21 times across those six dives, so one operator can watch a fleet
-instead of flying one machine.
+about 21 times across six dives, so one operator can watch a fleet instead of
+flying one machine. On the same vessel at the same day rate that works out at
+roughly **half the cost per lionfish removed**.
 
-### The part most people get wrong
-
-Look at the last column. **Selling the catch covers under a tenth of what the
-campaign costs.**
-
-Lionfish fetch about $5.25 a pound to the diver, and a fish is roughly a
-pound. So a lionfish is worth about five dollars and takes an hour of boat
-time to find. Forty-seven of them is $246 against a bill in the thousands.
-
-This is not a pricing problem that a better market fixes. It is why "eat them
-to beat them" has not solved the invasion despite fifteen years of trying, and
-it tells you who the customer actually is: **a marine park, a fisheries
-authority, an island government or a resort buying reef protection**, not a
-seafood wholesaler buying fish. The fish revenue is an offset, not a business
-model.
-
-That is also why cost per fish removed is the number to compete on, and it is
-the number we halve.
+The full cost breakdown, including why selling the catch does not pay for any
+of this, is in the Commercial value tab.
 
 ## Beyond lionfish
 
@@ -613,4 +584,122 @@ habitat. Pull the GBIF sighting history for that reef into the prior. Get an
 API key and run the habitat priors live. Build a photo set for a second species
 and show the whole pipeline retarget. Replace cached identification with live
 calls so the verdicts vary as they would in the field.
+"""
+
+
+# -------------------------------------------------------------- commercial
+
+COMMERCIAL = """
+## What a campaign actually costs
+
+A six-dive campaign is about two days of boat time. The cost is almost
+entirely vessel, crew and operator; the robot itself is capital that amortises
+across hundreds of dives.
+
+| | lionfish removed | native fish killed | cost per lionfish | catch sold at market |
+|---|---|---|---|---|
+| Coverage sweep | 24.8 | 34.8 | $129 | $130 |
+| Human operator | 25.6 | 32.1 | $125 | $134 |
+| **Ours, one robot** | **46.8** | **0** | **$68** | $246 |
+| **Ours, one operator per five robots** | **46.8** | **0** | **$55** | $246 |
+
+Same vessel, same crew, same day rate. The only thing that changed is what the
+robot does with the forty minutes of battery it has.
+
+**Roughly half the cost per lionfish removed, and no native fish destroyed.**
+
+Two things drive that. The robot finds nearly twice as many fish per dive, and
+it stops asking a person to drive it, so one operator can supervise a fleet.
+Across six dives it interrupted a human about 21 times out of roughly 190
+sightings, and only when it was genuinely unsure what it was looking at.
+
+## Why selling the fish is not the business
+
+This is the part most pitches in this space get wrong, so it is worth being
+direct about it.
+
+There is a real market for lionfish. Divers are paid **$4.00 to $6.50 a pound**
+by licensed wholesalers. Whole Foods has sold whole Florida-caught lionfish at
+**$9.99 a pound**, fillets around **$29.99**. Bounty programmes have paid **$5
+to $10 a fish**. Florida built a whole campaign around eating them.
+
+Now do the arithmetic. A lionfish weighs about a pound. At $5.25 to the diver,
+**one lionfish is worth about five dollars, and takes an hour of boat time to
+find.**
+
+A campaign that removes 47 fish generates **$246** against a bill in the
+thousands. **The catch covers under a tenth of the cost of going out to get
+it.**
+
+That is not a pricing problem a better market fixes. It is a structural one,
+and it explains why "eat them to beat them" has had fifteen years, retail
+distribution, celebrity chefs and state backing, and has not solved the
+invasion. The fish are not valuable enough to pay for the boat.
+
+**So the revenue is an offset, not a model.**
+
+## Who actually pays
+
+If the fish do not fund the work, someone who values the reef does.
+
+- **Marine protected areas and fisheries authorities**, who already fund
+  culling through derbies and volunteer programmes and have no way to reach
+  below 40 metres.
+- **Island economies whose income is reef tourism**, where dive operators and
+  governments carry a direct loss when reef fish populations collapse.
+- **Resorts and dive operators** protecting the specific sites they sell.
+- **Offshore operators** with artificial structure that lionfish colonise
+  readily.
+
+What they are buying is not fish. It is **suppression of an invasive
+population below the level where it damages the reef**, delivered as a
+recurring service with a number attached.
+
+That matters, because reefs refill. Starting from 90 lionfish, a skilled
+operator leaves 94 after six dives: the population grew despite the culling.
+Ours leaves 73. **Suppression that does not keep up is money spent on
+nothing**, which is a sharper sales argument than any efficiency ratio.
+
+## How it scales
+
+The unit economics improve in two directions that compound.
+
+**Fleet leverage.** Today one trained pilot flies one robot for the whole
+dive. Ours needs a person only for the frames it is unsure about. Five robots
+per operator takes cost per fish from $68 to $55 on these numbers, and the
+ratio keeps improving until the review queue saturates the person.
+
+**Software, not hardware.** We do not manufacture anything. The robot already
+exists and the habitat maps are free and global. What we sell runs on top of
+hardware somebody else built and maintains.
+
+**Species portability.** The engine is not specific to lionfish. The same
+search and identification stack applies to purple sea urchins, which have
+destroyed more than 95% of Northern California's kelp forests and closed a
+$44 million abalone fishery. New species needs new habitat knowledge and a
+photo set, not a rebuild.
+
+## What we do not know
+
+Being straight about this is worth more than a confident number.
+
+**The vessel day rate is an assumption.** No commercial lionfish ROV operation
+exists, so there is no published rate to cite. We used $1,200 against the
+scale of organised derbies, which report participant costs averaging $823 and
+running to $2,500, with tournament expenditures of $5,000 to $60,000. It is a
+slider in the sidebar.
+
+It applies identically to all three searchers, so it cancels out of the
+comparison. **Double it and we still halve the operator's cost per fish.** The
+ratio is the finding. The dollar figure is an illustration.
+
+**We have not validated willingness to pay.** We know marine parks fund
+culling today and we know roughly what derbies cost. We do not know what a
+fisheries authority would pay for a suppression contract, and no amount of
+simulation answers that. It is the first thing we would go and find out.
+
+**The fleet ratio is an engineering question we have not answered.** Five
+robots per operator is plausible given a review queue of 21 frames per
+campaign, but the real limit depends on how fast a person can clear that
+queue and how much else the job involves.
 """
