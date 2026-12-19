@@ -7,12 +7,14 @@ is how each one decides where to look.
 import time
 import numpy as np
 import pandas as pd
+import altair as alt
 import streamlit as st
 
 import params as P
 from reef import Reef, HABITATS as HABITAT_ORDER
 from belief import Belief
-import live, render, explain, brain, identify, pilot, economics as E
+import live, render, explain, brain, identify, pilot, benchmark
+import economics as E
 import planner as planner_mod, baseline as baseline_mod
 from dotenv import load_dotenv
 load_dotenv()
@@ -425,3 +427,38 @@ econ.markdown(
 econ.caption("Prices: $5.25/lb to the diver (Guy Harvey Magazine; AP 2018), "
              "about 1 lb per fish. Vessel day rate and robots per operator "
              "are assumptions, both adjustable in the sidebar.")
+
+# ------------------------------------------------- one run is not evidence
+BM = benchmark.load()
+if BM:
+    bench = demo.container()
+    bench.markdown("#### That was one reef. Here are all "
+                   f"{BM['reefs']} of them.")
+    df = pd.DataFrame(BM["rows"])
+    df["this run"] = df["reef"] == int(seed)
+    lim = [0, max(df[["ours", "operator"]].max()) + 6]
+
+    diag = alt.Chart(pd.DataFrame({"x": lim, "y": lim})).mark_line(
+        color="#55627a", strokeDash=[4, 4]).encode(x="x", y="y")
+    pts = alt.Chart(df).mark_circle(size=130).encode(
+        x=alt.X("operator:Q", title="lionfish removed by a human operator",
+                scale=alt.Scale(domain=lim)),
+        y=alt.Y("ours:Q", title="lionfish removed by Reef Savior",
+                scale=alt.Scale(domain=lim)),
+        color=alt.condition(alt.datum["this run"],
+                            alt.value("#ff7a7a"), alt.value("#7affb4")),
+        size=alt.condition(alt.datum["this run"],
+                           alt.value(320), alt.value(120)),
+        tooltip=["reef", "ours", "operator", "sweep"])
+    bench.altair_chart(diag + pts, use_container_width=True)
+    bench.markdown(
+        f"Every dot is one reef, six dives. **Above the line means we removed "
+        f"more than the operator.** The red dot is the reef you just watched.\n\n"
+        f"We beat the operator on **{BM['beat_operator_pct']:.0f}%** of "
+        f"{BM['reefs']} reefs and the coverage sweep on "
+        f"**{BM['beat_sweep_pct']:.0f}%**. Averages: ours "
+        f"**{BM['mean_ours']:.1f}**, operator {BM['mean_operator']:.1f}, "
+        f"sweep {BM['mean_sweep']:.1f}.")
+    bench.caption("Cached from benchmark.py. Re-run it with --refresh after "
+                  "changing any assumption; a single live run proves nothing "
+                  "on its own.")

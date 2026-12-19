@@ -1,0 +1,414 @@
+{
+ "reefs": 40,
+ "dives": 6,
+ "density": 10.0,
+ "drift": 2.0,
+ "recruit": 0.06,
+ "mean_ours": 48.325,
+ "mean_operator": 36.2,
+ "mean_sweep": 34.225,
+ "beat_operator_pct": 87.5,
+ "beat_sweep_pct": 97.5,
+ "rows": [
+  {
+   "reef": 0,
+   "ours": 52,
+   "operator": 49,
+   "sweep": 34,
+   "natives_ours": 0,
+   "natives_operator": 0,
+   "natives_sweep": 52,
+   "left_ours": 68
+  },
+  {
+   "reef": 1,
+   "ours": 49,
+   "operator": 28,
+   "sweep": 37,
+   "natives_ours": 0,
+   "natives_operator": 2,
+   "natives_sweep": 47,
+   "left_ours": 71
+  },
+  {
+   "reef": 2,
+   "ours": 54,
+   "operator": 36,
+   "sweep": 36,
+   "natives_ours": 0,
+   "natives_operator": 5,
+   "natives_sweep": 54,
+   "left_ours": 66
+  },
+  {
+   "reef": 3,
+   "ours": 47,
+   "operator": 29,
+   "sweep": 35,
+   "natives_ours": 0,
+   "natives_operator": 3,
+   "natives_sweep": 48,
+   "left_ours": 73
+  },
+  {
+   "reef": 4,
+   "ours": 42,
+   "operator": 40,
+   "sweep": 37,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 49,
+   "left_ours": 78
+  },
+  {
+   "reef": 5,
+   "ours": 40,
+   "operator": 22,
+   "sweep": 26,
+   "natives_ours": 2,
+   "natives_operator": 1,
+   "natives_sweep": 43,
+   "left_ours": 80
+  },
+  {
+   "reef": 6,
+   "ours": 53,
+   "operator": 40,
+   "sweep": 27,
+   "natives_ours": 1,
+   "natives_operator": 3,
+   "natives_sweep": 47,
+   "left_ours": 67
+  },
+  {
+   "reef": 7,
+   "ours": 48,
+   "operator": 30,
+   "sweep": 37,
+   "natives_ours": 0,
+   "natives_operator": 3,
+   "natives_sweep": 42,
+   "left_ours": 72
+  },
+  {
+   "reef": 8,
+   "ours": 35,
+   "operator": 37,
+   "sweep": 42,
+   "natives_ours": 0,
+   "natives_operator": 0,
+   "natives_sweep": 42,
+   "left_ours": 85
+  },
+  {
+   "reef": 9,
+   "ours": 49,
+   "operator": 37,
+   "sweep": 37,
+   "natives_ours": 0,
+   "natives_operator": 2,
+   "natives_sweep": 47,
+   "left_ours": 71
+  },
+  {
+   "reef": 10,
+   "ours": 48,
+   "operator": 37,
+   "sweep": 29,
+   "natives_ours": 0,
+   "natives_operator": 5,
+   "natives_sweep": 56,
+   "left_ours": 72
+  },
+  {
+   "reef": 11,
+   "ours": 46,
+   "operator": 25,
+   "sweep": 30,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 46,
+   "left_ours": 74
+  },
+  {
+   "reef": 12,
+   "ours": 50,
+   "operator": 34,
+   "sweep": 27,
+   "natives_ours": 0,
+   "natives_operator": 0,
+   "natives_sweep": 42,
+   "left_ours": 70
+  },
+  {
+   "reef": 13,
+   "ours": 40,
+   "operator": 43,
+   "sweep": 35,
+   "natives_ours": 0,
+   "natives_operator": 7,
+   "natives_sweep": 50,
+   "left_ours": 80
+  },
+  {
+   "reef": 14,
+   "ours": 49,
+   "operator": 39,
+   "sweep": 36,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 47,
+   "left_ours": 71
+  },
+  {
+   "reef": 15,
+   "ours": 50,
+   "operator": 48,
+   "sweep": 46,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 54,
+   "left_ours": 70
+  },
+  {
+   "reef": 16,
+   "ours": 42,
+   "operator": 33,
+   "sweep": 32,
+   "natives_ours": 0,
+   "natives_operator": 3,
+   "natives_sweep": 56,
+   "left_ours": 78
+  },
+  {
+   "reef": 17,
+   "ours": 43,
+   "operator": 32,
+   "sweep": 25,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 32,
+   "left_ours": 77
+  },
+  {
+   "reef": 18,
+   "ours": 45,
+   "operator": 39,
+   "sweep": 25,
+   "natives_ours": 0,
+   "natives_operator": 3,
+   "natives_sweep": 48,
+   "left_ours": 75
+  },
+  {
+   "reef": 19,
+   "ours": 44,
+   "operator": 41,
+   "sweep": 33,
+   "natives_ours": 0,
+   "natives_operator": 3,
+   "natives_sweep": 59,
+   "left_ours": 76
+  },
+  {
+   "reef": 20,
+   "ours": 49,
+   "operator": 44,
+   "sweep": 37,
+   "natives_ours": 0,
+   "natives_operator": 2,
+   "natives_sweep": 51,
+   "left_ours": 71
+  },
+  {
+   "reef": 21,
+   "ours": 48,
+   "operator": 42,
+   "sweep": 32,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 51,
+   "left_ours": 72
+  },
+  {
+   "reef": 22,
+   "ours": 51,
+   "operator": 35,
+   "sweep": 33,
+   "natives_ours": 1,
+   "natives_operator": 1,
+   "natives_sweep": 47,
+   "left_ours": 69
+  },
+  {
+   "reef": 23,
+   "ours": 47,
+   "operator": 44,
+   "sweep": 37,
+   "natives_ours": 0,
+   "natives_operator": 3,
+   "natives_sweep": 55,
+   "left_ours": 73
+  },
+  {
+   "reef": 24,
+   "ours": 55,
+   "operator": 30,
+   "sweep": 38,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 48,
+   "left_ours": 65
+  },
+  {
+   "reef": 25,
+   "ours": 50,
+   "operator": 42,
+   "sweep": 35,
+   "natives_ours": 1,
+   "natives_operator": 2,
+   "natives_sweep": 39,
+   "left_ours": 70
+  },
+  {
+   "reef": 26,
+   "ours": 56,
+   "operator": 40,
+   "sweep": 44,
+   "natives_ours": 0,
+   "natives_operator": 3,
+   "natives_sweep": 52,
+   "left_ours": 64
+  },
+  {
+   "reef": 27,
+   "ours": 50,
+   "operator": 31,
+   "sweep": 28,
+   "natives_ours": 0,
+   "natives_operator": 2,
+   "natives_sweep": 48,
+   "left_ours": 70
+  },
+  {
+   "reef": 28,
+   "ours": 59,
+   "operator": 45,
+   "sweep": 34,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 41,
+   "left_ours": 61
+  },
+  {
+   "reef": 29,
+   "ours": 46,
+   "operator": 25,
+   "sweep": 35,
+   "natives_ours": 0,
+   "natives_operator": 0,
+   "natives_sweep": 42,
+   "left_ours": 74
+  },
+  {
+   "reef": 30,
+   "ours": 50,
+   "operator": 29,
+   "sweep": 35,
+   "natives_ours": 1,
+   "natives_operator": 2,
+   "natives_sweep": 55,
+   "left_ours": 70
+  },
+  {
+   "reef": 31,
+   "ours": 42,
+   "operator": 42,
+   "sweep": 38,
+   "natives_ours": 0,
+   "natives_operator": 3,
+   "natives_sweep": 49,
+   "left_ours": 78
+  },
+  {
+   "reef": 32,
+   "ours": 52,
+   "operator": 35,
+   "sweep": 27,
+   "natives_ours": 1,
+   "natives_operator": 1,
+   "natives_sweep": 44,
+   "left_ours": 68
+  },
+  {
+   "reef": 33,
+   "ours": 57,
+   "operator": 24,
+   "sweep": 33,
+   "natives_ours": 0,
+   "natives_operator": 6,
+   "natives_sweep": 43,
+   "left_ours": 63
+  },
+  {
+   "reef": 34,
+   "ours": 49,
+   "operator": 35,
+   "sweep": 38,
+   "natives_ours": 1,
+   "natives_operator": 2,
+   "natives_sweep": 45,
+   "left_ours": 71
+  },
+  {
+   "reef": 35,
+   "ours": 53,
+   "operator": 28,
+   "sweep": 44,
+   "natives_ours": 0,
+   "natives_operator": 2,
+   "natives_sweep": 42,
+   "left_ours": 67
+  },
+  {
+   "reef": 36,
+   "ours": 48,
+   "operator": 52,
+   "sweep": 31,
+   "natives_ours": 0,
+   "natives_operator": 1,
+   "natives_sweep": 43,
+   "left_ours": 72
+  },
+  {
+   "reef": 37,
+   "ours": 56,
+   "operator": 38,
+   "sweep": 35,
+   "natives_ours": 1,
+   "natives_operator": 3,
+   "natives_sweep": 38,
+   "left_ours": 64
+  },
+  {
+   "reef": 38,
+   "ours": 42,
+   "operator": 42,
+   "sweep": 32,
+   "natives_ours": 0,
+   "natives_operator": 2,
+   "natives_sweep": 42,
+   "left_ours": 78
+  },
+  {
+   "reef": 39,
+   "ours": 47,
+   "operator": 26,
+   "sweep": 37,
+   "natives_ours": 0,
+   "natives_operator": 0,
+   "natives_sweep": 52,
+   "left_ours": 73
+  }
+ ]
+}
