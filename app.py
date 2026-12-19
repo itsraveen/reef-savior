@@ -39,16 +39,66 @@ st.markdown('<div class="sub">Autonomous search planning for invasive '
 
 # ------------------------------------------------------------------ sidebar
 sb = st.sidebar
-sb.header("Target species")
-species = sb.text_input("Species", "lionfish (Pterois volitans)",
-                        label_visibility="collapsed")
-if sb.button("Get habitat knowledge", use_container_width=True):
+
+go = sb.button("Run the campaign", type="primary", use_container_width=True)
+
+seed = sb.number_input("Reef", 0, 9999, 36, help="Which reef to simulate. "
+                       "Each number is a different layout of habitat and fish.")
+dives = sb.slider("Dives", 1, 10, 6)
+speed = sb.select_slider("Playback", ["slow", "normal", "fast"], "normal")
+use_id = sb.checkbox("Identify before culling", True,
+    help="Send each camera frame to Claude and only act above the confidence "
+         "threshold. Untick to see what a robot does with no check.")
+
+with sb.expander("Assumptions"):
+    density = st.slider("Lionfish per hectare", 1, 40, 10,
+        help="Published range: 0 to 73 San Salvador, 21 North Carolina, "
+             "100 to 390 New Providence.")
+    native_ratio = st.slider("Confusable natives per lionfish", 0.0, 3.0, 1.5, 0.5,
+        help="Scorpionfish, small grouper and similar: species a lionfish "
+             "detector would plausibly flag. They compete for the robot's "
+             "10-fish capacity. ASSUMPTION.")
+    id_threshold = st.slider("Confidence needed to act", 0.5, 0.95, 0.80, 0.05,
+        disabled=not use_id,
+        help="Below this the robot leaves the animal alone and flags the "
+             "frame for a person.")
+    contrast_label = st.selectbox("How much does structure hide fish?",
+        list(CONTRASTS := {
+            "Strong: crevices 6%, sand 98%": 0.95,
+            "Moderate: crevices 26%, sand 85%": 0.70,
+            "Weak: crevices 39%, sand 64%": 0.40,
+            "None: 49% everywhere": 0.00,
+        }), index=0,
+        help="The published 15.9% detection rate is a reef-wide average. How "
+             "it splits across habitats is our assumption. Every setting here "
+             "still averages 15.9%.")
+    contrast = CONTRASTS[contrast_label]
+    st.markdown("**Between dives**")
+    drift = st.slider("Fish movement (cells, std dev)", 0.0, 6.0, 2.0, 0.5,
+        help="Lionfish have small home ranges and high site fidelity, so they "
+             "relocate within a neighbourhood rather than roaming. Set to 0 "
+             "for a reef that holds still. ASSUMPTION.")
+    recruit = st.slider("Reef refill per dive (share of original)",
+        0.0, 0.20, 0.06, 0.01,
+        help="Culled reefs refill from larvae and neighbouring reefs. The "
+             "literature documents that this happens within months but gives "
+             "no rate we can lift. ASSUMPTION.")
+    species = st.text_input("Target species", "lionfish (Pterois volitans)")
+
+with sb.expander("Display"):
+    map_mode = st.radio("Right panel shows",
+        ["What it has learned", "What it believes"], index=0)
+    MAP_MODE = "learned" if map_mode.startswith("What it has") else "belief"
+    show_fish = st.checkbox("Show fish positions", True,
+        help="The robots cannot see these. It just shows what each one is "
+             "swimming past.")
+
+if sb.button("Refresh habitat knowledge", use_container_width=True):
     with st.spinner(f"Reading the ecology literature on {species}..."):
         rec = brain.get(species, refresh=True)
     if rec is None:
         sb.error("Could not reach the model. Add ANTHROPIC_API_KEY to a .env "
-                 "file in the project folder, or pick a species already "
-                 "cached in data/.")
+                 "file in the project folder.")
     else:
         st.session_state["priors"] = rec
 
@@ -60,56 +110,10 @@ if "priors" not in st.session_state:
 PRIORS = st.session_state.get("priors")
 OCC = brain.weights(PRIORS) if PRIORS else None
 
-sb.header("Dive parameters")
-density = sb.slider("Lionfish density (per hectare)", 1, 40, 10,
-                    help="Published range: 0-73/ha San Salvador, "
-                         "21/ha North Carolina, 100-390/ha New Providence")
-dives = sb.slider("Dives in the campaign", 1, 10, 6)
-seed = sb.number_input("Reef seed", 0, 9999, 7)
-speed = sb.select_slider("Playback", ["slow", "normal", "fast"], "normal")
-use_id = sb.checkbox("Identify before culling", True,
-    help="Send each camera frame to Claude and only act above the confidence "
-         "threshold. Turn off to see what a robot does with no check.")
-id_threshold = sb.slider("Confidence needed to act", 0.5, 0.95, 0.80, 0.05,
-    disabled=not use_id,
-    help="Below this the robot leaves the animal alone and flags the frame "
-         "for a human.")
-
-native_ratio = sb.slider("Confusable native fish per target", 0.0, 3.0, 1.5, 0.5,
-    help="Scorpionfish, small grouper and similar: species a lionfish "
-         "detector would plausibly flag. They compete for the robot's "
-         "10-fish capacity. Set to 0 to remove them. ASSUMPTION.")
-
-CONTRASTS = {
-    "Strong - crevices 6%, sand 98%": 0.95,
-    "Moderate - crevices 26%, sand 85%": 0.70,
-    "Weak - crevices 39%, sand 64%": 0.40,
-    "None - 49% everywhere": 0.00,
-}
-contrast_label = sb.selectbox(
-    "How much does structure hide fish?", list(CONTRASTS), index=0,
-    help="The published 15.9% detection rate is a reef-wide average. How it "
-         "splits across habitats is our assumption, so you can change it. "
-         "Every setting still averages 15.9%.")
-contrast = CONTRASTS[contrast_label]
-
-map_mode = sb.radio(
-    "Right panel shows", ["What it has learned", "What it believes"],
-    index=0, horizontal=False,
-    help="'Learned' starts blank and fills in as the robot searches: blue "
-         "where it has cleared ground, orange where it now expects fish. "
-         "'Believes' shows the raw map, which starts out as a recolour of "
-         "the habitat.")
-MAP_MODE = "learned" if map_mode.startswith("What it has") else "belief"
-
-show_fish = sb.checkbox("Show fish positions", True,
-                        help="The robots can't see these -- it just shows "
-                             "what each one is walking past")
-sb.markdown("---")
 sb.caption(f"Detection calibrated to {P.DETECTION_OVERALL:.1%} "
-           "(Wassermann et al. 2015). Battery "
-           f"{P.BATTERY_MIN:.0f} min, capacity {P.CAPACITY} fish, "
-           f"{P.VIS_RADIUS_M:.0f} m visibility. See params.py for sources.")
+           f"(Wassermann et al. 2015). Battery {P.BATTERY_MIN:.0f} min, "
+           f"capacity {P.CAPACITY} fish, {P.VIS_RADIUS_M:.0f} m visibility. "
+           "Sources in params.py.")
 
 FRAME_SKIP = {"slow": 1, "normal": 3, "fast": 6}[speed]
 PAUSE = {"slow": 0.05, "normal": 0.012, "fast": 0.0}[speed]
@@ -137,8 +141,24 @@ CAPTIONS = ["autonomous, no prior knowledge",
 # ------------------------------------------------------------------- layout
 demo = tab_demo
 
+head = demo.columns(3)
+for col, name, cap in zip(head, NAMES, CAPTIONS):
+    col.markdown(f'<div class="panel">{name}</div>'
+                 f'<div class="panel" style="font-weight:400;'
+                 f'text-transform:none;font-size:0.72rem;">{cap}</div>',
+                 unsafe_allow_html=True)
+
+screen = demo.empty()
+score_cols = demo.columns(3)
+score_slots = [c.empty() for c in score_cols]
+cam = demo.empty()
+status = demo.empty()
+chart = demo.empty()
+methods = demo.container()
+
+
 if PRIORS:
-    with demo.expander(
+    with methods.expander(
             f"Habitat knowledge for {PRIORS['species']}"
             + ("  (hardcoded fallback, not model-generated)"
                if PRIORS.get("source") else "  (generated by Claude)"),
@@ -153,34 +173,21 @@ if PRIORS:
         if PRIORS.get("caveat"):
             st.caption("Caveat from the model: " + PRIORS["caveat"])
 else:
-    demo.warning("No habitat knowledge loaded. Press **Get habitat "
-                 "knowledge** in the sidebar.")
+    methods.warning("No habitat knowledge loaded. Press **Refresh habitat "
+                    "knowledge** in the sidebar.")
 
 if use_id and IDENT is None:
-    demo.warning("Identification is on but no classified images were found. "
-                 "Run `python identify.py`, or untick it in the sidebar.")
+    methods.warning("Identification is on but no classified images were "
+                    "found. Run `python identify.py`, or untick it.")
 elif use_id and ID_METHOD:
-    with demo.expander(f"Species identification: {len(identify.load_cache())} "
-                       f"photographs, classified blind"):
+    with methods.expander(
+            f"Species identification: {len(identify.load_cache())} "
+            f"photographs, classified blind"):
         st.markdown(f"**{ID_METHOD.get('classified_by','')}**")
         st.caption(ID_METHOD.get("blind", ""))
         st.caption(ID_METHOD.get("not_via_api", ""))
         for c in ID_METHOD.get("caveats", []):
             st.caption("- " + c)
-
-head = demo.columns(3)
-for col, name, cap in zip(head, NAMES, CAPTIONS):
-    col.markdown(f'<div class="panel">{name}</div>'
-                 f'<div class="panel" style="font-weight:400;'
-                 f'text-transform:none;font-size:0.72rem;">{cap}</div>',
-                 unsafe_allow_html=True)
-
-screen = demo.empty()
-score_cols = demo.columns(3)
-score_slots = [c.empty() for c in score_cols]
-cam = demo.empty()
-status = demo.empty()
-chart = demo.empty()
 
 
 ACTION_STYLE = {"culled": ("#7affb4", "CULLED"),
@@ -207,8 +214,6 @@ def draw_camera():
         f'{r["confidence"]:.2f} confidence &nbsp;&middot;&nbsp; {verb}</div>'
         f'<div style="font-size:0.84rem;color:#9fb0c6;margin-top:0.3rem;">'
         f'{r["reasoning"]}</div>', unsafe_allow_html=True)
-
-go = sb.button("Run the campaign", type="primary", use_container_width=True)
 
 
 def scoreboard(totals, finished, runners=None):
@@ -312,10 +317,16 @@ for dive in range(1, dives + 1):
             status.markdown(
                 f"**Dive {dive} of {dives}** &nbsp;&nbsp; battery "
                 f"`{bar:<20}` {left:4.1f} min &nbsp;&nbsp; "
-                f"{len(runners[0].reef.fish)} / {n_fish} fish still on the reef"
+                f"{len(runners[2].reef.fish)} lionfish on the reef "
+                f"(started at {n_fish})"
             )
             if PAUSE:
                 time.sleep(PAUSE)
+
+    # the reef does not hold still between dives
+    arrivals = 0
+    for r in runners:
+        arrivals = r.reef.between_dives(sigma=drift, rate=recruit)
 
     # fade the pilot's memory down to roughly one dive's worth
     if len(pilot_memory) > PILOT_RECALL:
@@ -334,9 +345,16 @@ totals = [r.total for r in runners]
 scoreboard(totals, True, runners)
 ours, sweep, pilot = totals[2], totals[0], totals[1]
 nat = [r.natives for r in runners]
-status.success(
-    f"**{ours} lionfish removed** over {dives} dives: "
-    f"{ours/max(sweep,1):.1f}x the coverage sweep ({sweep}), "
-    f"{ours/max(pilot,1):.1f}x the human pilot ({pilot}). "
-    f"Native fish killed: {nat[0]} sweep, {nat[1]} pilot, {nat[2]} ours."
-)
+left = [len(r.reef.fish) for r in runners]
+msg = (f"**{ours} lionfish removed** over {dives} dives: "
+       f"{ours/max(sweep,1):.1f}x the coverage sweep ({sweep}), "
+       f"{ours/max(pilot,1):.1f}x the human pilot ({pilot}). "
+       f"Native fish killed: {nat[0]} sweep, {nat[1]} pilot, {nat[2]} ours.")
+if recruit > 0:
+    msg += (f"  \n\nStarting population {n_fish}. Still on the reef: "
+            f"**{left[2]} with us**, {left[0]} after the sweep, "
+            f"{left[1]} after the operator.")
+    if left[2] < n_fish <= min(left[0], left[1]):
+        msg += ("  Only ours drove the population below where it started; "
+                "the others removed fish more slowly than the reef refilled.")
+status.success(msg)

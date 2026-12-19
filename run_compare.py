@@ -15,10 +15,11 @@ import planner, baseline, pilot, identify
 REEFS, DIVES, DENSITY = 25, 6, 10.0
 START = (2, 2)
 RECALL = 240          # cells the operator recalls between dives
+DRIFT, RECRUIT = 2.0, 0.06    # the reef does not hold still; see reef.py
 
 
 def ours(naive=False, flat=False, ident=True):
-    t = n = h = 0.0
+    t = n = h = left = 0.0
     for s in range(REEFS):
         r = Reef(density_per_ha=DENSITY, seed=s)
         b = Belief(r, expected_fish=r.n_fish_initial, naive=naive, flat=flat)
@@ -27,21 +28,25 @@ def ours(naive=False, flat=False, ident=True):
             res = planner.run_dive(r, b, start=START, seed=s * 10 + d,
                                    identify=ii)
             t += res["caught"]; n += res["natives"]; h += res["held"]
-    return t / REEFS, n / REEFS, h / REEFS
+            r.between_dives(sigma=DRIFT, rate=RECRUIT)
+        left += len(r.fish)
+    return t / REEFS, n / REEFS, h / REEFS, left / REEFS
 
 
 def sweep():
-    t = n = 0.0
+    t = n = left = 0.0
     for s in range(REEFS):
         r = Reef(density_per_ha=DENSITY, seed=s)
         for d in range(DIVES):
             res = baseline.run_dive(r, start=START, seed=s * 10 + d)
             t += res["caught"]; n += res["natives"]
-    return t / REEFS, n / REEFS, 0.0
+            r.between_dives(sigma=DRIFT, rate=RECRUIT)
+        left += len(r.fish)
+    return t / REEFS, n / REEFS, 0.0, left / REEFS
 
 
 def operator():
-    t = n = 0.0
+    t = n = left = 0.0
     for s in range(REEFS):
         r = Reef(density_per_ha=DENSITY, seed=s)
         mem = []
@@ -50,7 +55,9 @@ def operator():
                                  prior_memory=mem)
             t += res["caught"]; n += res["natives"]
             mem = res["path"][-RECALL:]
-    return t / REEFS, n / REEFS, 0.0
+            r.between_dives(sigma=DRIFT, rate=RECRUIT)
+        left += len(r.fish)
+    return t / REEFS, n / REEFS, 0.0, left / REEFS
 
 
 def main():
@@ -68,9 +75,10 @@ def main():
           f"{DIVES} dives of 40 min")
     print("  detection 15.9% (Wassermann et al. 2015); identification by "
           "Claude on 28 real photographs\n")
-    print(f"  {'':<26} {'lionfish':>9} {'natives killed':>15} {'held':>7}")
-    for name, (t, n, h) in rows:
-        print(f"  {name:<26} {t:>9.1f} {n:>15.1f} {h:>7.1f}")
+    print(f"  fish drift {DRIFT} cells and {RECRUIT:.0%} refill between dives\n")
+    print(f"  {'':<26} {'removed':>8} {'natives':>8} {'held':>6} {'left on reef':>13}")
+    for name, (t, n, h, left) in rows:
+        print(f"  {name:<26} {t:>8.1f} {n:>8.1f} {h:>6.1f} {left:>13.0f}")
     full = rows[-1][1][0]
     print(f"\n  vs coverage sweep:     {full / max(rows[0][1][0], 1e-9):.1f}x")
     print(f"  vs human operator:     {full / max(rows[1][1][0], 1e-9):.1f}x")

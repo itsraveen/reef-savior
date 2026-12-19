@@ -79,9 +79,14 @@ robot spends its battery swimming over empty reef.
 
 **Our advantage grows exactly as the problem gets harder.** On a crowded
 reef we are no better than anyone else. On a reef that has been worked for a
-season, across 25 simulated reefs and six dives each, we remove **twice as
-many lionfish as a skilled operator and kill no native fish at all**, where
-the operator kills 31.
+season, across 25 simulated reefs and six dives each, we remove **nearly
+twice as many lionfish as a skilled operator and kill no native fish at
+all**, where the operator kills 32.
+
+And because reefs refill, this is not a one-off clearance job. Starting from
+90 lionfish, a skilled operator leaves 94 after six dives: the population
+grows despite the culling. Ours leaves 73. **Only one of those is a
+business.**
 
 And because the robot asks a person only when it is not sure what it is
 looking at, **one person can supervise several robots instead of driving
@@ -162,12 +167,21 @@ each decides where to go.
 
 Across 25 simulated reefs and 6 dives each:
 
-| | lionfish removed | native fish killed | frames held for a person |
-|---|---|---|---|
-| Coverage sweep | 20.5 | 38.8 | 0 |
-| Human operator | 21.7 | 31.1 | 0 |
-| Ours, with the check turned off | 22.7 | 37.3 | 0 |
-| **Ours, full system** | **43.8** | **0.0** | 23.4 |
+Fish drift about 10 m between dives and the reef refills at 6% of its
+original population per dive interval, so the reef does not hold still.
+
+| | lionfish removed | native fish killed | held for a person | still on the reef |
+|---|---|---|---|---|
+| Coverage sweep | 24.8 | 34.8 | 0 | 95 |
+| Human operator | 25.6 | 32.1 | 0 | 94 |
+| Ours, with the check turned off | 25.6 | 34.4 | 0 | 94 |
+| **Ours, full system** | **46.8** | **0.0** | 21.0 | **73** |
+
+Read the last column before the first. Every reef started with 90 lionfish.
+After six dives the sweep and the operator leave more fish than they found,
+because they remove them more slowly than the reef refills. **Only ours
+drives the population down.** That is the difference between a culling
+programme that works and one that merely looks busy.
 
 Note the third row. Searching better but acting without checking is barely
 an improvement, because the gain is spent grabbing the wrong fish. The two
@@ -305,17 +319,25 @@ policy differs.
 
 Ablations (25 reefs × 6 dives, 10 lionfish/ha plus 1.5× confusable natives):
 
-| Configuration | lionfish | natives killed | held |
-|---|---|---|---|
-| Coverage sweep (boustrophedon, randomised offset) | 20.5 | 38.8 | 0 |
-| Simulated operator (habitat-greedy, 1-dive memory) | 21.7 | 31.1 | 0 |
-| Ours, identification disabled | 22.7 | 37.3 | 0 |
-| Ours, uniform prior | 38.0 | 0.0 | 22.2 |
-| Ours, naive updates (miss ⇒ empty) | 41.4 | 0.0 | 21.7 |
-| **Ours, full** | **43.8** | **0.0** | 23.4 |
+σ_drift = 2 cells and 6% recruitment per dive interval.
 
-Component contributions: identification ×1.9, habitat priors ×1.15,
-Bayesian updating ×1.06. The identification gate dominates, because the
+| Configuration | lionfish | natives killed | held | left on reef |
+|---|---|---|---|---|
+| Coverage sweep (boustrophedon, randomised offset) | 24.8 | 34.8 | 0 | 95 |
+| Simulated operator (habitat-greedy, 1-dive memory) | 25.6 | 32.1 | 0 | 94 |
+| Ours, identification disabled | 25.6 | 34.4 | 0 | 94 |
+| Ours, uniform prior | 38.3 | 0.0 | 15.7 | 82 |
+| Ours, naive updates (miss ⇒ empty) | 42.6 | 0.0 | 19.1 | 77 |
+| **Ours, full** | **46.8** | **0.0** | 21.0 | **73** |
+
+Component contributions: identification ×1.8, habitat priors ×1.22,
+Bayesian updating ×1.10. Starting population 90: only the full system ends
+below it.
+
+Sensitivity to the dynamics (`dynamics_test.py`), as ×sweep: static reef
+2.11, drift only 1.95, recruitment only 2.06, both 1.85, heavy drift with
+fast recruitment 1.89. Movement erodes the memory advantage by roughly a
+tenth and does not reverse it. The identification gate dominates, because the
 10-fish capacity is the binding constraint and a non-target consumes a slot
 exactly as a target does. Search quality alone is worth little once
 non-targets are present: ours with the gate disabled beats the sweep by only
@@ -349,7 +371,9 @@ assumption.
 ## Known limitations
 
 - Individual fish positions are sampled, not observed. No census exists.
-- Fish are static within a campaign. Real lionfish move and recolonise.
+- Drift and recruitment are modelled between dives, not within one. Both
+  rates are assumptions; the literature documents that recolonisation
+  happens but gives no rate we could lift.
 - No hydrodynamics, no navigation drift, no obstacle avoidance.
 - The aggregation boost after a catch is hand-tuned and contributes little
   (measured at under 5%).

@@ -22,6 +22,20 @@ NATIVE_OCCUPANCY = {
 }
 NATIVE_RATIO = 1.5      # confusable natives per target fish. ASSUMPTION.
 
+# Between dives the reef does not hold still.
+#
+# MOVEMENT: lionfish have small home ranges and high site fidelity, so they
+# shift within a neighbourhood rather than roaming. DRIFT_CELLS is the
+# standard deviation of that shift, in 5 m cells, per dive. ASSUMPTION.
+#
+# RECRUITMENT: culled reefs refill. New individuals arrive as larvae and from
+# neighbouring reefs, settling by the same habitat preference as the
+# residents. RECRUIT_RATE is the fraction of the ORIGINAL population that
+# arrives per dive interval. ASSUMPTION; the literature documents that
+# recolonisation happens within months but gives no rate we can lift.
+DRIFT_CELLS = 2.0
+RECRUIT_RATE = 0.06
+
 
 def _smooth(a, passes=3):
     for _ in range(passes):
@@ -165,3 +179,60 @@ class Reef:
 
     def remove_native(self, cell):
         self.natives.discard(cell)
+
+    # ---------- between dives ----------
+
+    def _habitat_weights(self):
+        w = np.array([self.occupancy[h] for h in HABITATS])[self.habitat]
+        return w.astype(float)
+
+    def drift(self, sigma=DRIFT_CELLS):
+        """Fish shift within their home range between dives.
+
+        A move is biased toward better habitat: of a few candidate offsets we
+        keep the one with the best occupancy weight. Lionfish do not wander
+        at random, they relocate to another piece of shelter.
+        """
+        if sigma <= 0:
+            return
+        w = self._habitat_weights()
+        for pop, setter in ((self.fish, "fish"), (self.natives, "natives")):
+            moved = set()
+            for (r, c) in pop:
+                best, best_w = (r, c), -1.0
+                for _ in range(3):
+                    dr = int(round(self.rng.normal(0, sigma)))
+                    dc = int(round(self.rng.normal(0, sigma)))
+                    nr = min(max(r + dr, 0), self.n - 1)
+                    nc = min(max(c + dc, 0), self.n - 1)
+                    if (nr, nc) in moved:
+                        continue
+                    if w[nr, nc] > best_w:
+                        best, best_w = (nr, nc), w[nr, nc]
+                moved.add(best)
+            setattr(self, setter, moved)
+
+    def recruit(self, rate=RECRUIT_RATE):
+        """New arrivals settle by habitat preference, as larvae do."""
+        if rate <= 0:
+            return 0
+        n_new = int(round(self.n_fish_initial * rate))
+        if n_new <= 0:
+            return 0
+        w = self._habitat_weights().ravel().copy()
+        occupied = self.fish | self.natives
+        for (r, c) in occupied:
+            w[r * self.n + c] = 0.0
+        if w.sum() <= 0:
+            return 0
+        w /= w.sum()
+        idx = self.rng.choice(self.n * self.n,
+                              size=min(n_new, int((w > 0).sum())),
+                              replace=False, p=w)
+        for cell in map(tuple, np.array(np.unravel_index(idx, (self.n, self.n))).T):
+            self.fish.add(cell)
+        return len(idx)
+
+    def between_dives(self, sigma=DRIFT_CELLS, rate=RECRUIT_RATE):
+        self.drift(sigma)
+        return self.recruit(rate)
