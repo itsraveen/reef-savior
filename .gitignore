@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 data/*.tif
 .DS_Store
+reef-savior/
+reef-savior-submission.zip
+reef-savior.zip
