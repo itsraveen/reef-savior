@@ -4,6 +4,7 @@ Coverage sweep vs simulated human pilot vs our planner, on one identical
 reef with identical fish and identical camera physics. The only difference
 is how each one decides where to look.
 """
+import os
 import time
 import numpy as np
 import pandas as pd
@@ -144,8 +145,25 @@ sb.caption(f"Detection calibrated to {P.DETECTION_OVERALL:.1%} "
            f"capacity {P.CAPACITY} fish, {P.VIS_RADIUS_M:.0f} m visibility. "
            "Sources in params.py.")
 
-FRAME_SKIP = {"slow": 1, "normal": 3, "fast": 6}[speed]
-PAUSE = {"slow": 0.05, "normal": 0.012, "fast": 0.0}[speed]
+# Streamlit Cloud pushes every frame over a websocket. Generating frames
+# faster than that socket drains makes the browser coalesce them, so the
+# viewer sees only the last state of each dive. On the hosted copy we pace
+# the drawing by wall clock, send smaller panels, and pause after each frame
+# so the socket actually flushes. Locally there is no socket, so none of
+# this applies and the animation runs at full speed.
+CLOUD = os.path.isdir("/mount/src")
+
+if CLOUD:
+    FRAME_SKIP = 1
+    MIN_FRAME_S = {"slow": 0.20, "normal": 0.13, "fast": 0.09}[speed]
+    FLUSH_S = 0.035
+    PANEL_SCALE = 5
+else:
+    FRAME_SKIP = {"slow": 1, "normal": 3, "fast": 6}[speed]
+    MIN_FRAME_S = 0.0
+    FLUSH_S = {"slow": 0.05, "normal": 0.012, "fast": 0.0}[speed]
+    PANEL_SCALE = 6
+PAUSE = FLUSH_S
 
 tab_demo, tab_how, tab_comm, tab_tech, tab_ai, tab_method = st.tabs(
     ["Live demo", "How it works", "Commercial value", "Technical", "AI",
@@ -276,7 +294,7 @@ def scoreboard(totals, finished, runners=None):
 def draw(runners):
     frames = [render.frame(r.reef, r.path, r.pos,
                            belief=r.belief, caught_cells=r.caught_cells,
-                           show_fish=show_fish, scale=6, mode=MAP_MODE)
+                           show_fish=show_fish, scale=PANEL_SCALE, mode=MAP_MODE)
               for r in runners]
     screen.image(render.strip(frames), use_container_width=True)
 
@@ -332,6 +350,7 @@ for dive in range(1, dives + 1):
     dive_caught = [0, 0, 0]
     t = 0.0
     tick = 0
+    last_draw = 0.0
 
     while any(alive):
         for i, g in enumerate(gens):
@@ -345,7 +364,9 @@ for dive in range(1, dives + 1):
                 alive[i] = False
 
         tick += 1
-        if tick % FRAME_SKIP == 0 or not any(alive):
+        done = not any(alive)
+        due = (time.time() - last_draw) >= MIN_FRAME_S
+        if (tick % FRAME_SKIP == 0 and due) or done:
             draw(runners)
             draw_camera()
             totals = [r.total + d for r, d in zip(runners, dive_caught)]
@@ -358,8 +379,9 @@ for dive in range(1, dives + 1):
                 f"{len(runners[2].reef.fish)} lionfish on the reef "
                 f"(started at {n_fish})"
             )
-            if PAUSE:
-                time.sleep(PAUSE)
+            last_draw = time.time()
+            if FLUSH_S:
+                time.sleep(FLUSH_S)
 
     # the reef does not hold still between dives
     arrivals = 0
